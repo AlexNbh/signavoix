@@ -1,0 +1,138 @@
+// Calcul des caractéristiques d'un geste, partagé par l'application ET par le script
+// d'entraînement (Node) : le modèle voit exactement les mêmes nombres dans les deux cas.
+//
+// Entrée d'une image : { pose: [33 points {x,y,z}] | null, hands: [[21 points], ...], aspect: largeur/hauteur }
+// Les positions sont mesurées par rapport au corps (milieu des épaules, largeur d'épaules),
+// pas par rapport au cadre : le cadrage de la caméra ne change donc rien.
+
+export const KP = [4, 8, 12, 16, 20, 2, 5, 9, 13, 17, 6, 10];
+export const HAND_DIM = KP.length * 3 + 5;
+export const DIM = HAND_DIM * 2;
+export const N = 28; // longueur d'un geste après rééchantillonnage
+
+// Repère du corps ; si le buste n'est pas visible, on estime un repère à partir de la main.
+export function bodyFrame(pose, hands, aspect) {
+  if (pose) {
+    const ls = pose[11], rs = pose[12], nose = pose[0];
+    const ox = (ls.x + rs.x) / 2 * aspect, oy = (ls.y + rs.y) / 2;
+    const sw = Math.hypot((ls.x - rs.x) * aspect, ls.y - rs.y);
+    // un buste tourné de trois quarts paraît plus étroit : la hauteur nez-épaules, elle, ne change pas
+    const neck = Math.hypot(nose.x * aspect - ox, nose.y - oy);
+    const s = Math.max(sw, neck * 1.6);
+    if (s > 0.02) return { ox, oy, s, nx: nose.x * aspect, ny: nose.y, real: true };
+  }
+  const h = hands.find(Boolean);
+  if (!h) return null;
+  const palm = Math.hypot((h[9].x - h[0].x) * aspect, h[9].y - h[0].y) || 0.05;
+  const s = palm * 3.3; // une largeur d'épaules ≈ 3,3 paumes
+  return { ox: 0.5 * aspect, oy: 0.5 + s * 0.4, s, nx: 0.5 * aspect, ny: 0.5 - s * 0.6, real: false };
+}
+
+// Attribue chaque main détectée à « main droite du signeur » (case 0) ou « gauche » (case 1)
+// en la rapprochant des poignets du squelette : plus stable que l'étiquette gauche/droite du détecteur.
+export function assignHands(pose, hands, labels, aspect) {
+  const slots = [null, null];
+  if (!hands.length) return slots;
+  if (pose) {
+    const W = [pose[16], pose[15]]; // poignet droit du signeur, poignet gauche
+    const d = (h, w) => Math.hypot((h[0].x - w.x) * aspect, h[0].y - w.y);
+    if (hands.length === 1) { slots[d(hands[0], W[0]) <= d(hands[0], W[1]) ? 0 : 1] = hands[0]; }
+    else {
+      const a = d(hands[0], W[0]) + d(hands[1], W[1]), b = d(hands[0], W[1]) + d(hands[1], W[0]);
+      if (a <= b) { slots[0] = hands[0]; slots[1] = hands[1]; } else { slots[0] = hands[1]; slots[1] = hands[0]; }
+    }
+    return slots;
+  }
+  // Sans squelette : image non inversée, la main droite du signeur apparaît à gauche de l'image.
+  if (hands.length === 2) {
+    const [a, b] = hands[0][0].x <= hands[1][0].x ? [hands[0], hands[1]] : [hands[1], hands[0]];
+    slots[0] = a; slots[1] = b; return slots;
+  }
+  const lab = labels?.[0];
+  slots[lab === 'Left' ? 1 : 0] = hands[0];
+  return slots;
+}
+
+// Main au repos (sur les genoux, le long du corps) : traitée comme absente, qu'elle soit
+// visible ou hors du cadre. Ainsi un téléphone cadré serré et une vidéo plein buste donnent le même résultat.
+export function isResting(L, body) { return body?.real && (L[0].y - body.oy) > body.s * 1.15; }
+
+export function frameFeatures(slots, body, aspect) {
+  const f = new Float32Array(DIM);
+  if (!body) return f;
+  for (let s = 0; s < 2; s++) {
+    const L = slots[s]; if (!L || isResting(L, body)) continue;
+    const o = s * HAND_DIM, w = L[0], m = L[9];
+    const sc = Math.hypot((m.x - w.x) * aspect, m.y - w.y, (m.z - w.z) * aspect) || 1e-3;
+    for (let j = 0; j < KP.length; j++) {
+      const p = L[KP[j]];
+      f[o + j * 3] = (p.x - w.x) * aspect / sc;
+      f[o + j * 3 + 1] = (p.y - w.y) / sc;
+      f[o + j * 3 + 2] = (p.z - w.z) * aspect / sc * 0.6;
+    }
+    const k = o + KP.length * 3, wx = w.x * aspect;
+    // emplacement : compte beaucoup en langue des signes (près du visage, devant la poitrine…)
+    f[k] = (wx - body.ox) / body.s * 2.5; f[k + 1] = (w.y - body.oy) / body.s * 2.5;
+    f[k + 2] = (wx - body.nx) / body.s * 2.5; f[k + 3] = (w.y - body.ny) / body.s * 2.5;
+    f[k + 4] = 2; // main présente
+  }
+  return f;
+}
+
+// Signeur gaucher : on inverse le geste pour le comparer au modèle appris sur des droitiers.
+export function mirrorFrame(f) {
+  const g = new Float32Array(DIM);
+  for (let s = 0; s < 2; s++) {
+    const src = s * HAND_DIM, dst = (1 - s) * HAND_DIM;
+    for (let i = 0; i < HAND_DIM; i++) g[dst + i] = f[src + i];
+    for (let j = 0; j < KP.length; j++) g[dst + j * 3] = -g[dst + j * 3];
+    const k = dst + KP.length * 3; g[k] = -g[k]; g[k + 2] = -g[k + 2];
+  }
+  return g;
+}
+
+export function motionOf(a, b) {
+  if (!a || !b) return 0; let s = 0;
+  for (let i = 0; i < DIM; i++) { const d = a[i] - b[i]; s += d * d; }
+  return Math.sqrt(s / DIM);
+}
+
+export function resample(seq, n = N) {
+  const out = [], L = seq.length;
+  for (let i = 0; i < n; i++) {
+    const t = L === 1 ? 0 : i * (L - 1) / (n - 1), a = Math.floor(t), b = Math.min(L - 1, a + 1), u = t - a;
+    const f = new Float32Array(DIM);
+    for (let k = 0; k < DIM; k++) f[k] = seq[a][k] * (1 - u) + seq[b][k] * u;
+    out.push(f);
+  }
+  return out;
+}
+
+// Sur la durée d'un geste, une main quasi immobile pendant que l'autre bouge ne fait pas
+// partie du signe (main posée, main tenant le téléphone…) : on l'efface du geste.
+export function dropIdleHand(seq, ratio = 0.25) {
+  const stats = [0, 1].map(s => {
+    const o = s * HAND_DIM, k = o + KP.length * 3; let path = 0, shape = 0, n = 0, y = 0, prev = null;
+    for (const f of seq) {
+      if (f[k + 4] <= 0) { prev = null; continue; }
+      n++; y += f[k + 1];
+      if (prev) { path += Math.hypot(f[k] - prev[k], f[k + 1] - prev[k + 1]); for (let i = o; i < k; i++) shape += Math.abs(f[i] - prev[i]); }
+      prev = f;
+    }
+    return { n, y: n ? y / n : 0, move: path + shape / (KP.length * 3) * 2 };
+  });
+  const [a, b] = stats; if (a.n < seq.length * 0.3 || b.n < seq.length * 0.3) return seq;
+  const idle = a.move < b.move * ratio && a.y > b.y ? 0 : b.move < a.move * ratio && b.y > a.y ? 1 : -1;
+  if (idle < 0) return seq;
+  return seq.map(f => { const g = Float32Array.from(f); g.fill(0, idle * HAND_DIM, (idle + 1) * HAND_DIM); return g; });
+}
+
+// Entrée du modèle : le geste rééchantillonné + ses vitesses, aplati.
+export function modelInput(seq) {
+  const R = resample(dropIdleHand(seq)), x = new Float32Array(N * DIM * 2);
+  for (let i = 0; i < N; i++) for (let k = 0; k < DIM; k++) {
+    x[i * DIM + k] = R[i][k];
+    x[N * DIM + i * DIM + k] = i ? (R[i][k] - R[i - 1][k]) * 3 : 0;
+  }
+  return x;
+}

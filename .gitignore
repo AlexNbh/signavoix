@@ -1,0 +1,4 @@
+tools/*.X.f32
+tools/*.meta.json
+data/
+__pycache__/

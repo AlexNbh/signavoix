@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SignaVoix</title>
+<meta name="description" content="Signez devant la caméra, votre téléphone parle pour vous. Reconnaissance de la langue des signes en direct, sur l'appareil, sans envoi de données.">
+<meta name="theme-color" content="#0f2a2e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="modulepreload" href="vendor/vision_bundle.mjs">
+<link rel="preload" href="vendor/hand_landmarker.task" as="fetch" crossorigin>
+</head>
+<body>
+<main id="stage">
+  <video id="cam" playsinline muted></video>
+  <canvas id="overlay"></canvas>
+  <div id="flash"></div>
+
+  <header id="top">
+    <span id="status" class="pill">Prêt</span>
+    <span id="fps" class="pill dim"></span>
+    <span class="grow"></span>
+    <button id="flipCam" class="icon" aria-label="Changer de caméra" title="Changer de caméra">⟲</button>
+    <button id="openMenu" class="icon" aria-label="Réglages" title="Réglages">☰</button>
+  </header>
+
+  <section id="hear" hidden aria-live="polite">
+    <p class="lbl">Votre interlocuteur dit :</p>
+    <p id="heard"></p>
+  </section>
+
+  <section id="out">
+    <div id="guess"><span id="guessTxt"></span><i id="guessBar"></i></div>
+    <p id="said" aria-live="assertive"></p>
+    <div id="phrase"></div>
+    <nav id="dock">
+      <button id="btnLearn" class="big">Apprendre un signe</button>
+      <button id="btnQuick">Phrases</button>
+      <button id="btnListen" aria-pressed="false">Écouter</button>
+      <button id="btnUndo" aria-label="Effacer le dernier mot">⌫</button>
+      <button id="btnRepeat" aria-label="Répéter">↻</button>
+    </nav>
+  </section>
+
+  <!-- Écran d'accueil -->
+  <section id="welcome" class="screen">
+    <div class="card">
+      <h1>SignaVoix</h1>
+      <p class="lead">Signez devant la caméra.<br>Votre téléphone parle pour vous.</p>
+      <ol class="how">
+        <li>Posez le téléphone face à vous, mains et buste visibles.</li>
+        <li>Faites un signe, puis marquez une courte pause : la voix le dit.</li>
+        <li>Baissez les mains pour finir une phrase.</li>
+      </ol>
+      <button id="start" class="primary">Activer la caméra et la voix</button>
+      <p id="loadMsg" class="small"></p>
+      <p class="small">Tout reste sur votre téléphone : aucune image n'est envoyée.</p>
+    </div>
+  </section>
+
+  <!-- Feuille : apprendre -->
+  <section id="learn" class="sheet" hidden>
+    <div class="sheet-in">
+      <h2>Apprendre un signe</h2>
+      <p class="small">Écrivez ce que la voix doit dire, puis faites le signe <b>3 fois</b>, avec une pause (ou en baissant les mains) entre chaque.</p>
+      <label for="learnText">Ce que la voix dira</label>
+      <input id="learnText" type="text" autocomplete="off" placeholder="ex. Bonjour" enterkeyhint="done">
+      <div id="suggest" class="chips"></div>
+      <div id="rec" hidden>
+        <p id="recMsg" class="recmsg">À vous : faites le signe…</p>
+        <div id="dots"><i></i><i></i><i></i></div>
+      </div>
+      <div class="row">
+        <button id="learnGo" class="primary">Enregistrer</button>
+        <button data-close>Fermer</button>
+      </div>
+      <h3>Mon vocabulaire <span id="vocabCount" class="dim"></span></h3>
+      <ul id="vocab"></ul>
+      <details id="baseBox" hidden>
+        <summary>Vocabulaire de base <span id="baseCount" class="dim"></span></summary>
+        <p class="small">Signes déjà connus de l'application, appris sur des vidéos de signeurs. Si un signe se fait autrement chez vous, apprenez-le ci-dessus : votre version passe en priorité. Touchez un mot pour changer ce que la voix dit.</p>
+        <input id="baseSearch" type="text" placeholder="Rechercher un signe" autocomplete="off">
+        <ul id="baseList"></ul>
+      </details>
+      <div class="row">
+        <button id="exportV">Exporter</button>
+        <label class="btn" for="importV">Importer</label>
+        <input id="importV" type="file" accept="application/json,.json" hidden>
+      </div>
+    </div>
+  </section>
+
+  <!-- Feuille : phrases rapides -->
+  <section id="quick" class="sheet" hidden>
+    <div class="sheet-in">
+      <h2>Phrases rapides <span id="placeName" class="dim"></span></h2>
+      <p class="small">Touchez une phrase pour la dire immédiatement.</p>
+      <div id="quickList" class="qgrid"></div>
+      <label for="typeSay">Ou écrivez</label>
+      <div class="row">
+        <input id="typeSay" type="text" autocomplete="off" placeholder="Votre message" enterkeyhint="send">
+        <button id="typeGo" class="primary">Dire</button>
+      </div>
+      <div class="row"><button data-close>Fermer</button></div>
+    </div>
+  </section>
+
+  <!-- Feuille : réglages / voix -->
+  <section id="menu" class="sheet" hidden>
+    <div class="sheet-in">
+      <h2>Ma voix</h2>
+      <div id="presets" class="chips"></div>
+      <label for="voiceSel">Voix</label>
+      <select id="voiceSel"></select>
+      <label for="pitch">Hauteur <output id="pitchV"></output></label>
+      <input id="pitch" type="range" min="0.5" max="1.8" step="0.05">
+      <label for="rate">Débit <output id="rateV"></output></label>
+      <input id="rate" type="range" min="0.6" max="1.6" step="0.05">
+      <div class="row"><button id="testVoice">Tester ma voix</button></div>
+
+      <h2>Détection</h2>
+      <label for="mode">Quand parler</label>
+      <select id="mode">
+        <option value="word">À chaque signe (le plus rapide)</option>
+        <option value="phrase">À la fin de la phrase (mains baissées)</option>
+      </select>
+      <label for="hold">Pause qui valide un signe <output id="holdV"></output></label>
+      <input id="hold" type="range" min="200" max="900" step="25">
+      <label for="strict">Exigence <output id="strictV"></output></label>
+      <input id="strict" type="range" min="1.2" max="3" step="0.1">
+      <label class="check"><input id="leftHanded" type="checkbox"> Je signe de la main gauche</label>
+      <label class="check"><input id="useBase" type="checkbox"> Utiliser le vocabulaire de base <span id="baseInfo" class="dim"></span></label>
+      <label class="check"><input id="showSkel" type="checkbox"> Afficher le squelette des mains</label>
+      <label class="check"><input id="vibrate" type="checkbox"> Vibrer quand un signe est reconnu</label>
+      <p class="small">Créez une affiche avec QR code pour un accueil, une pharmacie, un cabinet : <a href="qr.html">générateur de QR code</a>.</p>
+      <div class="row"><button data-close>Fermer</button></div>
+    </div>
+  </section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

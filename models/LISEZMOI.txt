@@ -1,0 +1,1 @@
+Vocabulaire de base (base.json + base.bin) produit par tools/train.py.

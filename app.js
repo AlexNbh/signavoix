@@ -1,0 +1,601 @@
+// SignaVoix — reconnaissance de signes sur l'appareil + voix du téléphone.
+// Compatible iOS Safari 16.4+ et Android Chrome. Aucune donnée ne quitte le téléphone.
+import { FilesetResolver, HandLandmarker, PoseLandmarker } from './vendor/vision_bundle.mjs';
+import { DIM, N, bodyFrame, assignHands, frameFeatures, isResting, motionOf, resample } from './features.js';
+import { loadBaseModel } from './model.js';
+
+const $ = id => document.getElementById(id);
+const IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const params = new URLSearchParams(location.search);
+
+/* ---------------- Stockage local ---------------- */
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('sv_' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('sv_' + k, JSON.stringify(v)); } catch {} }
+};
+const settings = Object.assign({
+  voiceURI: '', pitch: 1, rate: 1.05, mode: 'word', hold: 350, strict: 2, showSkel: true, vibrate: true, facing: 'user', leftHanded: false, useBase: true
+}, store.get('settings', {}));
+const saveSettings = () => store.set('settings', settings);
+// vocab : [{id, text, samples:[Float32 frames as arrays], thr}]
+let vocab = store.get('vocab', []).filter(v => v.samples?.[0]?.[0]?.length === DIM); // ignore un ancien format
+const saveVocab = () => store.set('vocab', vocab);
+
+/* ---------------- Voix (sort du haut-parleur du téléphone) ---------------- */
+const synth = window.speechSynthesis;
+let voices = [];
+let lastSpoken = '';
+let speaking = false;
+
+function loadVoices() {
+  if (!synth) return;
+  const all = synth.getVoices();
+  if (!all.length) return;
+  const fr = all.filter(v => /^fr/i.test(v.lang));
+  voices = (fr.length ? fr : all).sort((a, b) => (b.localService - a.localService) || a.name.localeCompare(b.name));
+  const sel = $('voiceSel');
+  sel.innerHTML = voices.map((v, i) => `<option value="${i}">${esc(v.name)} (${esc(v.lang)})</option>`).join('');
+  const idx = Math.max(0, voices.findIndex(v => v.voiceURI === settings.voiceURI));
+  sel.value = idx;
+}
+if (synth) { loadVoices(); synth.addEventListener?.('voiceschanged', loadVoices); setTimeout(loadVoices, 600); setTimeout(loadVoices, 2000); }
+
+// iPhone : le bouton silencieux coupe la synthèse vocale. Une piste audio silencieuse
+// en boucle fait passer la page en mode « lecture », comme une vidéo : la voix sort alors
+// même en mode silencieux. Sur Android cela garde simplement le canal audio actif.
+let keepAlive;
+function silentWavURL() {
+  const sr = 8000, n = sr; // 1 s
+  const b = new ArrayBuffer(44 + n * 2), d = new DataView(b);
+  const w = (o, s) => [...s].forEach((c, i) => d.setUint8(o + i, c.charCodeAt(0)));
+  w(0, 'RIFF'); d.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
+  d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true);
+  d.setUint32(24, sr, true); d.setUint32(28, sr * 2, true); d.setUint16(32, 2, true); d.setUint16(34, 16, true);
+  w(36, 'data'); d.setUint32(40, n * 2, true);
+  return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+}
+function unlockAudio() {
+  // Doit être appelé dans un geste de l'utilisateur (toucher).
+  try {
+    if (!keepAlive) {
+      keepAlive = new Audio(silentWavURL());
+      keepAlive.loop = true; keepAlive.setAttribute('playsinline', '');
+      keepAlive.volume = 0.01;
+    }
+    keepAlive.play().catch(() => {});
+  } catch {}
+  if (synth) {
+    synth.cancel();
+    const u = new SpeechSynthesisUtterance(' ');
+    u.volume = 0; synth.speak(u); // amorce : iOS n'autorise la voix qu'après un premier appel dans un geste
+  }
+}
+
+function speak(text, { interrupt = false } = {}) {
+  text = (text || '').trim();
+  if (!text) return;
+  lastSpoken = text;
+  $('said').textContent = text; // toujours affiché aussi, lisible par l'interlocuteur
+  if (!synth) { setStatus('Voix indisponible sur ce navigateur', 'bad'); return; }
+  if (interrupt) synth.cancel();
+  // Chrome Android peut rester « en pause » après une mise en veille
+  if (synth.paused) synth.resume();
+  const u = new SpeechSynthesisUtterance(text);
+  const v = voices[+$('voiceSel').value];
+  if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'fr-FR';
+  u.pitch = settings.pitch; u.rate = settings.rate; u.volume = 1;
+  u.onstart = () => { speaking = true; pauseListening(); };
+  u.onend = u.onerror = () => { speaking = synth.speaking; if (!speaking) resumeListening(); };
+  synth.speak(u);
+  keepAlive?.play().catch(() => {});
+}
+
+/* Préréglages de voix : la « voix générée » de l'utilisateur */
+const PRESETS = [
+  { n: 'Neutre', p: 1, r: 1.05 }, { n: 'Grave', p: 0.7, r: 0.95 }, { n: 'Aiguë', p: 1.4, r: 1.05 },
+  { n: 'Posée', p: 0.95, r: 0.85 }, { n: 'Dynamique', p: 1.1, r: 1.3 }
+];
+$('presets').innerHTML = PRESETS.map((p, i) => `<button data-p="${i}">${p.n}</button>`).join('');
+$('presets').onclick = e => {
+  const p = PRESETS[e.target.dataset.p]; if (!p) return;
+  settings.pitch = p.p; settings.rate = p.r; syncSettingsUI(); saveSettings();
+  speak(`Bonjour, voici ma voix ${p.n.toLowerCase()}.`, { interrupt: true });
+};
+
+/* ---------------- Écoute de l'interlocuteur (parole -> texte) ---------------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec, listening = false, recPaused = false, finalTxt = '';
+function startListening() {
+  if (!SR) {
+    $('hear').hidden = false;
+    $('heard').innerHTML = '<i>La transcription vocale n\'est pas disponible ici. ' +
+      (IS_IOS ? 'Sur iPhone, ouvrez la page dans Safari (pas depuis l\'écran d\'accueil) et activez Siri / la dictée.' : 'Utilisez Chrome.') + '</i>';
+    return;
+  }
+  rec = new SR(); rec.lang = 'fr-FR'; rec.continuous = true; rec.interimResults = true;
+  rec.onresult = e => {
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const r = e.results[i];
+      if (r.isFinal) finalTxt = (finalTxt + ' ' + r[0].transcript).trim().split(' ').slice(-60).join(' ');
+      else interim += r[0].transcript;
+    }
+    $('heard').innerHTML = esc(finalTxt) + (interim ? ' <i>' + esc(interim) + '</i>' : '');
+    $('hear').scrollTop = 1e6;
+  };
+  rec.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { stopListening(); $('heard').innerHTML = '<i>Micro refusé. Autorisez le micro dans les réglages du navigateur.</i>'; $('hear').hidden = false; } };
+  // Safari et Chrome coupent l'écoute après un silence : on relance tant que l'utilisateur ne l'a pas arrêtée
+  rec.onend = () => { if (listening && !recPaused) setTimeout(() => { try { rec.start(); } catch {} }, 250); };
+  listening = true; recPaused = false;
+  try { rec.start(); } catch {}
+  $('hear').hidden = false; $('btnListen').setAttribute('aria-pressed', 'true');
+  if (!finalTxt) $('heard').innerHTML = '<i>J\'écoute…</i>';
+}
+function stopListening() { listening = false; try { rec?.stop(); } catch {} $('btnListen').setAttribute('aria-pressed', 'false'); $('hear').hidden = true; }
+// Pendant que le téléphone parle, on n'écoute pas : sinon il transcrirait sa propre voix
+function pauseListening() { if (listening && rec) { recPaused = true; try { rec.abort(); } catch {} } }
+function resumeListening() { if (listening && rec && recPaused) { recPaused = false; setTimeout(() => { try { rec.start(); } catch {} }, 300); } }
+$('btnListen').onclick = () => listening ? stopListening() : startListening();
+$('hear').onclick = () => { finalTxt = ''; $('heard').innerHTML = '<i>J\'écoute…</i>'; };
+
+/* ---------------- Caméra + détection des mains ---------------- */
+const video = $('cam'), canvas = $('overlay'), ctx = canvas.getContext('2d');
+let landmarker, poser, base, stream, running = false;
+
+async function fetchWithProgress(url, onP) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const total = +r.headers.get('content-length') || 7.8e6;
+  if (!r.body) return new Uint8Array(await r.arrayBuffer());
+  const reader = r.body.getReader(); const chunks = []; let got = 0;
+  for (;;) { const { done, value } = await reader.read(); if (done) break; chunks.push(value); got += value.length; onP(Math.min(1, got / total)); }
+  const out = new Uint8Array(got); let o = 0; for (const c of chunks) { out.set(c, o); o += c.length; }
+  return out;
+}
+
+async function loadModel() {
+  const msg = $('loadMsg');
+  msg.textContent = 'Chargement du moteur…';
+  const [fileset, buf] = await Promise.all([
+    FilesetResolver.forVisionTasks(new URL('vendor/wasm', location.href).href.replace(/\/$/, '')),
+    fetchWithProgress('vendor/hand_landmarker.task', p => msg.textContent = `Chargement du modèle de mains : ${Math.round(p * 100)} %`)
+  ]);
+  const opts = d => ({
+    baseOptions: { modelAssetBuffer: buf, delegate: d }, runningMode: 'VIDEO', numHands: 2,
+    minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5
+  });
+  try { landmarker = await HandLandmarker.createFromOptions(fileset, opts('GPU')); }
+  catch (e) { console.warn('GPU indisponible, passage CPU', e); landmarker = await HandLandmarker.createFromOptions(fileset, opts('CPU')); }
+  // Buste (épaules, tête) : sert de repère pour l'emplacement des mains. Facultatif.
+  msg.textContent = 'Chargement du repère du corps…';
+  try {
+    const pbuf = new Uint8Array(await (await fetch('vendor/pose_landmarker_lite.task')).arrayBuffer());
+    const popts = d => ({ baseOptions: { modelAssetBuffer: pbuf, delegate: d }, runningMode: 'VIDEO', numPoses: 1 });
+    try { poser = await PoseLandmarker.createFromOptions(fileset, popts('GPU')); }
+    catch { poser = await PoseLandmarker.createFromOptions(fileset, popts('CPU')); }
+  } catch (e) { console.warn('Buste indisponible', e); }
+  base = await loadBaseModel();
+  base?.applyNames();
+  msg.textContent = '';
+}
+
+async function startCamera() {
+  stream?.getTracks().forEach(t => t.stop());
+  stream = await navigator.mediaDevices.getUserMedia({
+    audio: false,
+    video: { facingMode: settings.facing, width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30, max: 30 } }
+  });
+  video.srcObject = stream;
+  video.setAttribute('playsinline', ''); video.muted = true; // indispensable sur iPhone
+  await video.play();
+  const mirror = settings.facing === 'user';
+  video.classList.toggle('mirror', mirror); canvas.classList.toggle('mirror', mirror);
+}
+
+let wakeLock;
+async function keepAwake() { try { wakeLock = await navigator.wakeLock?.request('screen'); } catch {} }
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState === 'visible' && running) {
+    keepAwake();
+    // iOS coupe la caméra en arrière-plan : on la relance
+    if (!stream || stream.getVideoTracks().every(t => t.readyState === 'ended')) { try { await startCamera(); } catch {} }
+    if (synth?.paused) synth.resume();
+  }
+});
+
+/* ---------------- Filtre One Euro : lissage sans retard ---------------- */
+class OneEuro {
+  constructor(minCut = 1.6, beta = 0.08, dCut = 1) { this.minCut = minCut; this.beta = beta; this.dCut = dCut; this.x = null; this.dx = 0; this.t = 0; }
+  static a(cut, dt) { const r = 2 * Math.PI * cut * dt; return r / (r + 1); }
+  f(x, t) {
+    if (this.x === null) { this.x = x; this.t = t; return x; }
+    const dt = Math.max(1e-3, (t - this.t) / 1000); this.t = t;
+    const dx = (x - this.x) / dt; this.dx += OneEuro.a(this.dCut, dt) * (dx - this.dx);
+    const cut = this.minCut + this.beta * Math.abs(this.dx);
+    this.x += OneEuro.a(cut, dt) * (x - this.x); return this.x;
+  }
+}
+const filters = [[], []], poseF = [];
+for (const F of filters) for (let i = 0; i < 63; i++) F.push(new OneEuro());
+for (let i = 0; i < 33 * 2; i++) poseF.push(new OneEuro(1, 0.05));
+const lastSeen = [0, 0];
+
+/* ---------------- Comparaison de gestes : DTW sur séquences rééchantillonnées ---------------- */
+function fd(a, b) { let s = 0; for (let k = 0; k < DIM; k++) { const d = a[k] - b[k]; s += d * d; } return Math.sqrt(s); }
+const BAND = 7;
+const D = new Float32Array((N + 1) * (N + 1));
+function dtw(A, B, cutoff = Infinity) {
+  D.fill(Infinity); D[0] = 0;
+  for (let i = 1; i <= N; i++) {
+    let rowMin = Infinity;
+    for (let j = Math.max(1, i - BAND); j <= Math.min(N, i + BAND); j++) {
+      const c = fd(A[i - 1], B[j - 1]);
+      const v = c + Math.min(D[(i - 1) * (N + 1) + j], D[i * (N + 1) + j - 1], D[(i - 1) * (N + 1) + j - 1]);
+      D[i * (N + 1) + j] = v; if (v < rowMin) rowMin = v;
+    }
+    if (rowMin / N > cutoff) return Infinity; // abandon anticipé : rapide même avec beaucoup de signes
+  }
+  return D[N * (N + 1) + N] / N;
+}
+const toF32 = s => s.map(f => Float32Array.from(f));
+let compiled = []; // vocab compilé en Float32Array
+function compile() { compiled = vocab.map(v => ({ v, S: v.samples.map(toF32) })); }
+compile();
+
+function calibrate(entry) { // seuil d'acceptation propre à chaque signe
+  const S = entry.samples.map(toF32); let s = 0, n = 0;
+  for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length; j++) { s += dtw(S[i], S[j]); n++; }
+  entry.spread = n ? s / n : 1.2;
+}
+function classifyPersonal(seq) {
+  if (!compiled.length) return null;
+  const A = resample(seq);
+  const best = new Map();
+  for (const { v, S } of compiled) {
+    for (const B of S) {
+      const d = dtw(A, B, 8);
+      if (d < (best.get(v.id)?.d ?? Infinity)) best.set(v.id, { v, d });
+    }
+  }
+  const ranked = [...best.values()].sort((a, b) => a.d - b.d);
+  if (!ranked.length || !isFinite(ranked[0].d)) return null;
+  const top = ranked[0];
+  const thr = Math.max(0.9, (top.v.spread || 1.2) * settings.strict);
+  const margin = ranked[1] ? ranked[1].d / top.d : 2;
+  const conf = Math.max(0, Math.min(1, 1 - top.d / thr));
+  return { v: top.v, d: top.d, conf, ok: top.d < thr && margin > 1.08, src: 'perso' };
+}
+// Deux niveaux : les signes appris par l'utilisateur passent en priorité (c'est SA façon de signer),
+// puis le vocabulaire de base pré-entraîné, accepté seulement s'il est sûr de lui.
+function classify(seq) {
+  if (seq.length < 4) return null;
+  const r1 = classifyPersonal(seq);
+  if (r1?.ok) return r1;
+  if (base && settings.useBase) {
+    const r = base.predict(seq, { leftHanded: settings.leftHanded });
+    const need = 0.35 + 0.15 * (3 - settings.strict); // exigence : 0,6 (stricte) à 0,35 (souple)
+    const ok = r.p > need && r.p > r.p2 * 1.8;
+    const r2 = { v: { id: 'base:' + r.label.gloss, text: r.label.text }, conf: r.p, ok, src: 'base' };
+    if (ok || !r1 || r2.conf > r1.conf) return r2;
+  }
+  return r1;
+}
+
+/* ---------------- Découpage automatique des signes ---------------- */
+// Un signe commence quand les mains bougent, se termine par une courte pause immobile
+// ou quand les mains sortent du champ. Pas de bouton : on signe naturellement.
+const MOVE_ON = 0.05, MOVE_OFF = 0.028;
+const seg = { keepMsg: 0, evalEvery: 110, buf: [], prev: null, stillSince: 0, lostSince: 0, moved: false, armed: true, lastEval: 0, lastHands: 0 };
+let phraseWords = [];
+
+function onFrame(feat, present, t) {
+  const m = present ? motionOf(feat, seg.prev) : 0;
+  seg.prev = present ? feat : null;
+
+  if (!present) {
+    if (!seg.lostSince) seg.lostSince = t;
+    if (seg.buf.length && t - seg.lostSince > 160) endSegment('mains baissées');
+    if (seg.lastHands && t - seg.lostSince > 1100) { seg.lastHands = 0; endPhrase(); }
+    seg.armed = true; if (--seg.keepMsg <= 0) showGuess(null);
+    return;
+  }
+  seg.lostSince = 0; seg.lastHands = t;
+
+  if (m > MOVE_ON) { seg.stillSince = 0; if (!seg.armed && !seg.buf.length) seg.armed = true; }
+  else if (m < MOVE_OFF) { if (!seg.stillSince) seg.stillSince = t; }
+
+  if (seg.armed) {
+    seg.buf.push(feat);
+    if (m > MOVE_ON) seg.moved = true;
+    if (seg.buf.length > 150) seg.buf.shift(); // 5 s max
+    // Pause immobile après un mouvement = fin du signe
+    if (seg.moved && seg.stillSince && t - seg.stillSince > settings.hold && seg.buf.length >= 8) {
+      endSegment('pause'); seg.armed = false;
+    } else if (!seg.moved && seg.stillSince && t - seg.stillSince > settings.hold * 2.2 && seg.buf.length >= 12) {
+      // signe statique (lettre, forme de main tenue) : la main apparaît déjà formée et reste immobile
+      endSegment('tenue'); seg.armed = false;
+    } else if (t - seg.lastEval > seg.evalEvery && seg.buf.length >= 6 && !training) {
+      // aperçu en direct ; sur un téléphone lent on l'espace pour ne jamais ralentir la caméra
+      const c0 = performance.now(); seg.lastEval = t; seg.keepMsg = 0; showGuess(classify(trimStill(seg.buf)));
+      seg.evalEvery = Math.max(110, (performance.now() - c0) * 5);
+    }
+  }
+}
+function trimStill(buf) { // retire l'immobilité finale pour comparer le geste lui-même
+  let e = buf.length;
+  while (e > 6 && motionOf(buf[e - 1], buf[e - 2]) < MOVE_OFF) e--;
+  return buf.slice(0, Math.min(buf.length, e + 3));
+}
+function endSegment() {
+  const s = trimStill(seg.buf); seg.buf = []; seg.moved = false; seg.stillSince = 0;
+  if (s.length < 5) return;
+  if (training) return trainSample(s);
+  const r = classify(s);
+  showGuess(null);
+  if (r?.ok) accept(r.v.text);
+  else if (r?.v) { $('guessTxt').textContent = 'Signe non reconnu — refaites-le ou apprenez-le'; $('guessBar').style.width = '0'; seg.keepMsg = 45; }
+}
+let phraseDone = false;
+function accept(text) {
+  feedback();
+  if (phraseDone) { phraseWords = []; phraseDone = false; } // nouvelle phrase
+  if (settings.mode === 'word') { speak(text); phraseWords.push(text); renderPhrase(); }
+  else { phraseWords.push(text); renderPhrase(); $('said').textContent = phraseWords.join(' '); }
+}
+function endPhrase() {
+  if (settings.mode === 'phrase' && phraseWords.length) speak(phraseWords.join(' '));
+  // la phrase reste affichée (lisible par l'interlocuteur) jusqu'au prochain signe
+  if (phraseWords.length) phraseDone = true;
+}
+function renderPhrase() { $('phrase').innerHTML = phraseWords.slice(-8).map(w => `<span>${esc(w)}</span>`).join(''); }
+function showGuess(r) {
+  if (!r || !r.v) { $('guessTxt').textContent = compiled.length || base ? '' : 'Apprenez vos premiers signes pour commencer'; $('guessBar').style.width = '0'; return; }
+  $('guessTxt').textContent = (r.ok ? '' : '… ') + r.v.text;
+  $('guessBar').style.width = Math.round(r.conf * 100) + '%';
+}
+function feedback() {
+  const f = $('flash'); f.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => f.classList.remove('on')));
+  if (settings.vibrate) navigator.vibrate?.(40); // pas de vibration web sur iPhone : le flash vert la remplace
+}
+
+/* ---------------- Boucle principale (synchronisée sur les images de la caméra) ---------------- */
+let lastVT = -1, fpsN = 0, fpsT = 0;
+function loop() {
+  if (!running) return;
+  const now = performance.now();
+  if (video.readyState >= 2 && video.currentTime !== lastVT && landmarker) {
+    lastVT = video.currentTime;
+    let res;
+    try { res = landmarker.detectForVideo(video, now); } catch (e) { console.warn(e); }
+    if (res) process(res, now, video);
+    fpsN++; if (now - fpsT > 1000) { $('fps').textContent = fpsN + ' im/s'; fpsN = 0; fpsT = now; }
+  }
+  schedule();
+}
+const schedule = () => video.requestVideoFrameCallback ? video.requestVideoFrameCallback(loop) : requestAnimationFrame(loop);
+
+let pose = null, poseT = 0, frameNo = 0;
+function process(res, t, src) {
+  const aspect = (src.videoWidth || src.width || 640) / (src.videoHeight || src.height || 480);
+  // Buste : une image sur deux suffit (il bouge peu) — garde la détection des mains à pleine vitesse
+  if (poser && (frameNo++ & 1) === 0) {
+    try {
+      const pr = poser.detectForVideo(src, t);
+      const P = pr.landmarks?.[0];
+      if (P) { pose = P.map((p, k) => k > 16 ? p : { x: poseF[k * 2].f(p.x, t), y: poseF[k * 2 + 1].f(p.y, t), z: p.z }); poseT = t; }
+    } catch {}
+  }
+  if (t - poseT > 1000) pose = null;
+  const raw = res.landmarks || [];
+  const labels = raw.map((_, i) => (res.handedness || res.handednesses)?.[i]?.[0]?.categoryName);
+  const slots = assignHands(pose, raw, labels, aspect).map((L, s) => {
+    if (!L) return null;
+    if (t - lastSeen[s] > 250) filters[s].forEach(f => f.x = null); // réinitialise le lissage après une absence
+    lastSeen[s] = t; const F = filters[s];
+    return L.map((p, k) => ({ x: F[k * 3].f(p.x, t), y: F[k * 3 + 1].f(p.y, t), z: F[k * 3 + 2].f(p.z, t) }));
+  });
+  draw(slots);
+  const body = bodyFrame(pose, slots.filter(Boolean), aspect);
+  const present = slots.some(L => L && !isResting(L, body));
+  onFrame(present ? frameFeatures(slots, body, aspect) : null, present, t);
+}
+
+const BONES = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+function draw(hands) {
+  const W = canvas.clientWidth, H = canvas.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
+  if (canvas.width !== W * dpr) { canvas.width = W * dpr; canvas.height = H * dpr; }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  if (!settings.showSkel) return;
+  // reproduit object-fit: cover
+  const vw = video.videoWidth || 640, vh = video.videoHeight || 480;
+  const s = Math.max(W / vw, H / vh), ox = (W - vw * s) / 2, oy = (H - vh * s) / 2;
+  const P = p => [ox + p.x * vw * s, oy + p.y * vh * s];
+  hands.forEach((L, side) => {
+    if (!L) return;
+    ctx.strokeStyle = side ? '#ffb547' : '#6fe0b5'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+    ctx.beginPath(); for (const [a, b] of BONES) { const A = P(L[a]), B = P(L[b]); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); } ctx.stroke();
+    ctx.fillStyle = '#fff'; for (const p of L) { const [x, y] = P(p); ctx.beginPath(); ctx.arc(x, y, 3.5, 0, 7); ctx.fill(); }
+  });
+}
+
+/* ---------------- Apprentissage ---------------- */
+let training = null; // {entry, n}
+const REPS = 3;
+const SUGGEST = ['Bonjour', 'Merci', 'Oui', 'Non', 'Je suis sourd', 'Je suis sourde', 'Pouvez-vous écrire ?', 'Je ne comprends pas', 'Répétez s\'il vous plaît', 'Aidez-moi', 'Combien ça coûte ?', 'Où sont les toilettes ?', 'J\'ai mal', 'Au revoir', 'S\'il vous plaît', 'D\'accord'];
+function renderSuggest() {
+  const have = new Set(vocab.map(v => v.text.toLowerCase()));
+  $('suggest').innerHTML = SUGGEST.filter(s => !have.has(s.toLowerCase())).slice(0, 10).map(s => `<button>${esc(s)}</button>`).join('');
+}
+$('suggest').onclick = e => { if (e.target.tagName === 'BUTTON') { $('learnText').value = e.target.textContent; $('learnText').focus(); } };
+$('learnGo').onclick = () => {
+  const text = $('learnText').value.trim();
+  if (training) return stopTraining();
+  if (!text) { $('learnText').focus(); return; }
+  let entry = vocab.find(v => v.text.toLowerCase() === text.toLowerCase());
+  if (!entry) { entry = { id: Date.now().toString(36), text, samples: [] }; vocab.push(entry); }
+  training = { entry, n: 0 };
+  seg.buf = []; seg.armed = true; seg.moved = false;
+  $('rec').hidden = false; $('learnGo').textContent = 'Arrêter';
+  $('recMsg').textContent = `Faites le signe « ${text} »`;
+  [...$('dots').children].forEach(d => d.classList.remove('done'));
+  // la feuille devient transparente pour se voir signer
+  $('learn').style.background = 'transparent'; $('learn').querySelector('.sheet-in').style.opacity = .92;
+};
+function trainSample(s) {
+  const { entry } = training;
+  entry.samples.push(resample(s).map(f => Array.from(f, x => Math.round(x * 1000) / 1000)));
+  if (entry.samples.length > 8) entry.samples.shift();
+  training.n++;
+  [...$('dots').children].forEach((d, i) => d.classList.toggle('done', i < training.n));
+  feedback();
+  if (training.n >= REPS) { stopTraining(); speak(entry.text); }
+  else $('recMsg').textContent = `Encore ${REPS - training.n} fois…`;
+}
+function stopTraining() {
+  if (training) {
+    const e = training.entry;
+    if (!e.samples.length) vocab = vocab.filter(v => v !== e); else calibrate(e);
+    saveVocab(); compile();
+  }
+  training = null; $('rec').hidden = true; $('learnGo').textContent = 'Enregistrer'; $('learnText').value = '';
+  $('learn').style.background = ''; $('learn').querySelector('.sheet-in').style.opacity = '';
+  renderVocab(); renderSuggest();
+}
+function renderVocab() {
+  $('vocabCount').textContent = vocab.length ? `(${vocab.length})` : '';
+  $('vocab').innerHTML = vocab.length ? vocab.map(v => `<li data-id="${esc(v.id)}"><span>${esc(v.text)}</span><small>${v.samples.length} ex.</small><button data-a="more">+ exemple</button><button data-a="del" aria-label="Supprimer ${esc(v.text)}">Suppr.</button></li>`).join('')
+    : '<li class="small">Aucun signe pour l\'instant. Commencez par « Bonjour » et « Merci ».</li>';
+}
+$('vocab').onclick = e => {
+  const a = e.target.dataset.a, id = e.target.closest('li')?.dataset.id; if (!a || !id) return;
+  const v = vocab.find(x => x.id === id);
+  if (a === 'del') { if (e.target.dataset.sure) { vocab = vocab.filter(x => x.id !== id); saveVocab(); compile(); renderVocab(); renderSuggest(); } else { e.target.dataset.sure = 1; e.target.textContent = 'Confirmer'; } }
+  if (a === 'more') { $('learnText').value = v.text; $('learnGo').click(); }
+};
+// Export / import : pour sauvegarder ou transférer son vocabulaire vers un autre téléphone
+$('exportV').onclick = async () => {
+  const blob = new Blob([JSON.stringify({ app: 'signavoix', v: 1, vocab })], { type: 'application/json' });
+  const file = new File([blob], 'signavoix-vocabulaire.json', { type: 'application/json' });
+  if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Vocabulaire SignaVoix' }); return; } catch {} }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
+};
+$('importV').onchange = async e => {
+  try {
+    const data = JSON.parse(await e.target.files[0].text());
+    for (const v of data.vocab || []) {
+      const ex = vocab.find(x => x.text.toLowerCase() === v.text.toLowerCase());
+      if (ex) ex.samples = ex.samples.concat(v.samples).slice(-8); else vocab.push(v);
+    }
+    vocab.forEach(calibrate); saveVocab(); compile(); renderVocab(); renderSuggest();
+    setStatus(`${data.vocab?.length || 0} signes importés`);
+  } catch { setStatus('Fichier illisible', 'bad'); }
+  e.target.value = '';
+};
+
+/* ---------------- Phrases rapides (selon le lieu du QR code) ---------------- */
+const PLACES = {
+  general: { n: '', p: ['Bonjour', 'Je suis sourd(e), je communique en langue des signes', 'Pouvez-vous parler face à moi, lentement ?', 'Pouvez-vous l\'écrire ?', 'Merci beaucoup', 'Je ne comprends pas', 'Oui', 'Non', 'Un instant s\'il vous plaît', 'Au revoir'] },
+  pharmacie: { n: '· Pharmacie', p: ['J\'ai une ordonnance', 'Avez-vous ce médicament ?', 'Comment dois-je le prendre ?', 'J\'ai mal à la tête', 'J\'ai de la fièvre', 'Est-ce remboursé ?', 'Voici ma carte Vitale'] },
+  medecin: { n: '· Médecin', p: ['J\'ai rendez-vous', 'J\'ai mal ici', 'Depuis quelques jours', 'Je suis allergique', 'Pouvez-vous écrire le diagnostic ?', 'J\'ai besoin d\'un interprète en langue des signes'] },
+  guichet: { n: '· Accueil', p: ['Je voudrais un renseignement', 'Je viens pour un dossier', 'Quels documents faut-il ?', 'Où dois-je aller ?', 'Combien de temps d\'attente ?'] },
+  restaurant: { n: '· Restaurant', p: ['Une table pour deux s\'il vous plaît', 'Je voudrais commander', 'L\'addition s\'il vous plaît', 'Je suis allergique', 'De l\'eau s\'il vous plaît'] },
+  urgence: { n: '· Urgence', p: ['Appelez les secours, le 114 par SMS pour les sourds', 'Je suis sourd(e), j\'ai besoin d\'aide', 'Quelqu\'un est blessé', 'J\'ai du mal à respirer', 'Je suis perdu(e)'] }
+};
+const place = PLACES[params.get('lieu')] ? params.get('lieu') : 'general';
+function renderQuick() {
+  $('placeName').textContent = PLACES[place].n;
+  const own = vocab.map(v => v.text);
+  const block = (title, list) => list.length ? `<h4>${title}</h4>` + list.map(p => `<button>${esc(p)}</button>`).join('') : '';
+  $('quickList').innerHTML = (place !== 'general' ? block(PLACES[place].n.replace('· ', ''), PLACES[place].p) : '') + block('Essentiel', PLACES.general.p) + block('Mes signes', own);
+}
+$('quickList').onclick = e => { if (e.target.tagName === 'BUTTON') { speak(e.target.textContent, { interrupt: true }); feedback(); } };
+$('typeGo').onclick = () => { speak($('typeSay').value, { interrupt: true }); $('typeSay').value = ''; };
+$('typeSay').onkeydown = e => { if (e.key === 'Enter') $('typeGo').click(); };
+
+/* ---------------- Interface ---------------- */
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function setStatus(t, kind) { const s = $('status'); s.textContent = t; s.className = 'pill' + (kind === 'live' ? ' live' : ''); s.style.color = kind === 'bad' ? 'var(--bad)' : ''; }
+function openSheet(id) { document.querySelectorAll('.sheet').forEach(s => s.hidden = s.id !== id); }
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { if (training) stopTraining(); openSheet(null); });
+document.querySelectorAll('.sheet').forEach(s => s.addEventListener('click', e => { if (e.target === s && !training) openSheet(null); }));
+$('btnLearn').onclick = () => { renderVocab(); renderSuggest(); renderBase(); openSheet('learn'); };
+$('btnQuick').onclick = () => { renderQuick(); openSheet('quick'); };
+$('openMenu').onclick = () => { loadVoices(); syncSettingsUI(); openSheet('menu'); };
+$('btnUndo').onclick = () => { phraseWords.pop(); renderPhrase(); };
+$('btnRepeat').onclick = () => speak(lastSpoken, { interrupt: true });
+$('flipCam').onclick = async () => { settings.facing = settings.facing === 'user' ? 'environment' : 'user'; saveSettings(); try { await startCamera(); } catch (e) { setStatus('Caméra indisponible', 'bad'); } };
+
+function syncSettingsUI() {
+  $('pitch').value = settings.pitch; $('pitchV').textContent = (+settings.pitch).toFixed(2);
+  $('rate').value = settings.rate; $('rateV').textContent = (+settings.rate).toFixed(2);
+  $('mode').value = settings.mode; $('hold').value = settings.hold; $('holdV').textContent = settings.hold + ' ms';
+  $('strict').value = settings.strict; $('strictV').textContent = settings.strict < 1.7 ? 'stricte' : settings.strict > 2.4 ? 'souple' : 'normale';
+  $('showSkel').checked = settings.showSkel; $('leftHanded').checked = settings.leftHanded; $('useBase').checked = settings.useBase;
+  $('baseInfo').textContent = base ? `(${base.size} signes, ${base.language})` : '(pas encore installé)'; $('useBase').disabled = !base; $('vibrate').checked = settings.vibrate;
+  [...$('presets').children].forEach((b, i) => b.classList.toggle('on', PRESETS[i].p === +settings.pitch && PRESETS[i].r === +settings.rate));
+}
+for (const id of ['pitch', 'rate', 'hold', 'strict']) $(id).oninput = e => { settings[id] = +e.target.value; syncSettingsUI(); saveSettings(); };
+$('mode').onchange = e => { settings.mode = e.target.value; saveSettings(); };
+$('showSkel').onchange = e => { settings.showSkel = e.target.checked; saveSettings(); };
+$('leftHanded').onchange = e => { settings.leftHanded = e.target.checked; saveSettings(); };
+$('useBase').onchange = e => { settings.useBase = e.target.checked; saveSettings(); };
+function renderBase() {
+  $('baseBox').hidden = !base; if (!base) return;
+  const q = $('baseSearch').value.trim().toLowerCase();
+  const list = base.labels.filter(l => !q || l.text.toLowerCase().includes(q) || l.gloss.toLowerCase().includes(q));
+  $('baseCount').textContent = `(${base.size - base.hidden.size} actifs sur ${base.size})`;
+  $('baseList').innerHTML = list.slice(0, 80).map(l => `<li data-g="${esc(l.gloss)}"><span data-a="name">${esc(l.text)}</span><button data-a="tog">${base.hidden.has(l.gloss) ? 'Activer' : 'Désactiver'}</button></li>`).join('')
+    + (list.length > 80 ? `<li class="small">… ${list.length - 80} autres, affinez la recherche</li>` : '');
+}
+$('baseSearch').oninput = renderBase;
+$('baseList').onclick = e => {
+  const li = e.target.closest('li'), g = li?.dataset.g, a = e.target.dataset.a; if (!g) return;
+  if (a === 'tog') { base.setHidden(g, !base.hidden.has(g)); renderBase(); }
+  if (a === 'name') {
+    const inp = document.createElement('input'); inp.type = 'text'; inp.value = e.target.textContent;
+    e.target.replaceWith(inp); inp.focus();
+    const done = () => { base.rename(g, inp.value.trim() || g); renderBase(); };
+    inp.onblur = done; inp.onkeydown = k => { if (k.key === 'Enter') inp.blur(); };
+  }
+};
+$('vibrate').onchange = e => { settings.vibrate = e.target.checked; saveSettings(); };
+$('voiceSel').onchange = e => { settings.voiceURI = voices[+e.target.value]?.voiceURI || ''; saveSettings(); };
+$('testVoice').onclick = () => speak('Bonjour, je suis votre voix. Enchanté.', { interrupt: true });
+if (!navigator.vibrate) $('vibrate').closest('label').hidden = true; // iPhone
+
+/* ---------------- Démarrage ---------------- */
+const modelReady = loadModel().catch(e => { $('loadMsg').textContent = 'Erreur de chargement du moteur : ' + e.message; throw e; });
+$('start').onclick = async () => {
+  unlockAudio(); // dans le geste : condition pour que la voix sorte sur iPhone
+  if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+    $('loadMsg').textContent = 'La caméra demande une adresse sécurisée (https). Ouvrez le lien du QR code dans Safari ou Chrome.';
+    return;
+  }
+  $('start').disabled = true; $('start').textContent = 'Démarrage…';
+  try {
+    await startCamera();
+  } catch (e) {
+    $('start').disabled = false; $('start').textContent = 'Réessayer';
+    $('loadMsg').textContent = e.name === 'NotAllowedError'
+      ? (IS_IOS ? 'Caméra refusée. Réglages > Safari > Caméra > Autoriser, puis réessayez.' : 'Caméra refusée. Touchez le cadenas dans la barre d\'adresse > Autorisations > Caméra.')
+      : 'Impossible d\'ouvrir la caméra : ' + e.message;
+    return;
+  }
+  try { await modelReady; } catch { $('start').disabled = false; $('start').textContent = 'Réessayer'; return; }
+  $('welcome').hidden = true; running = true; keepAwake();
+  setStatus('En direct', 'live'); showGuess(null);
+  schedule();
+  if (!synth) setStatus('Pas de voix sur ce navigateur', 'bad');
+  if (!vocab.length && !base) setTimeout(() => $('btnLearn').click(), 600);
+};
+syncSettingsUI();
+
+// Hors-ligne après la première visite
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+
+// Accès pour les tests
+window.__sv = {
+  classify, resample, dtw, onFrame, vocab: () => vocab, settings,
+  // tests : traite une image fixe comme si elle venait de la caméra, à l'instant t (ms)
+  frame(img, t) { const r = landmarker.detectForVideo(img, t); process(r, t, img); return (r.landmarks || []).length; }
+};

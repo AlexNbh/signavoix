@@ -79,7 +79,8 @@ export async function loadBaseModel(url = 'models/base.json') {
       const p = forward(modelInput(s));
       let a = 0, b = -1;
       for (let j = 1; j < p.length; j++) { if (p[j] > p[a]) { b = a; a = j; } else if (b < 0 || p[j] > p[b]) b = j; }
-      return { label: labels[a], p: p[a], p2: b >= 0 ? p[b] : 0 };
+      const top = [...p.keys()].sort((i, j) => p[j] - p[i]).slice(0, 5).map(i => ({ label: labels[i], p: p[i] }));
+      return { label: labels[a], p: p[a], p2: b >= 0 ? p[b] : 0, top };
     },
     probs: x => forward(x), // pour les tests
     setHidden(gloss, off) { off ? hidden.add(gloss) : hidden.delete(gloss); localStorage.setItem('sv_baseHidden', JSON.stringify([...hidden])); },

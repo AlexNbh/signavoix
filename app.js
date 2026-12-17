@@ -307,7 +307,7 @@ function classify(seq) {
     const r = base.predict(seq, { leftHanded: settings.leftHanded });
     const need = 0.35 + 0.15 * (3 - settings.strict); // exigence : 0,6 (stricte) à 0,35 (souple)
     const ok = r.p > need && r.p > r.p2 * 1.8;
-    const r2 = { v: { id: 'base:' + r.label.gloss, text: r.label.text }, conf: r.p, ok, src: 'base' };
+    const r2 = { v: { id: 'base:' + r.label.gloss, text: r.label.text }, conf: r.p, ok, src: 'base', top: r.top };
     if (ok || !r1 || r2.conf > r1.conf) return r2;
   }
   return r1;
@@ -413,11 +413,35 @@ function endSegment() {
     $('btnLearn').classList.add('pulse'); return;
   }
   const r = classify(s);
-  window.__segLog?.push({ n: s.length, text: r?.v?.text, ok: r?.ok, d: r?.d, thr: r?.thr, conf: r?.conf }); // tests
+  window.__segLog?.push({ n: s.length, text: r?.v?.text, ok: r?.ok, d: r?.d, thr: r?.thr, conf: r?.conf, top: r?.top?.map(c => [c.label.text, +c.p.toFixed(3)]) }); // tests
   showGuess(null);
-  if (r?.ok) accept(r.v.text);
+  if (r?.ok) { hideChoices(); accept(r.v.text); }
+  else if (r?.top && showChoices(r.top, s)) say('Pas sûr : touchez le bon mot', 120);
   else say('Signe non reconnu : refaites-le plus nettement, ou apprenez-le', 60);
 }
+// Signe incertain : on propose les mots les plus probables. Un toucher le fait dire,
+// ET garde ce geste comme exemple personnel : l'app apprend la façon de signer de la personne.
+let choiceTimer = 0;
+function showChoices(top, s) {
+  const c = top.filter(x => x.p > 0.03).slice(0, 3); if (!c.length) return false;
+  const box = $('choices');
+  box.innerHTML = '<small>Vouliez-vous dire :</small>' + c.map((x, i) => `<button data-i="${i}">${esc(x.label.text)}</button>`).join('') + '<button class="no">Aucun</button>';
+  box.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    hideChoices(); seg.keepMsg = 0; showGuess(null);
+    if (b.classList.contains('no')) return;
+    const text = c[+b.dataset.i].label.text;
+    let entry = vocab.find(v => v.text.toLowerCase() === text.toLowerCase());
+    if (!entry) { entry = { id: Date.now().toString(36), text, samples: [] }; vocab.push(entry); }
+    entry.samples.push(resample(s).map(f => Array.from(f, x => Math.round(x * 1000) / 1000)));
+    if (entry.samples.length > 8) entry.samples.shift();
+    saveVocab(); compile();
+    accept(text);
+  };
+  box.hidden = false; clearTimeout(choiceTimer); choiceTimer = setTimeout(hideChoices, 15000);
+  return true;
+}
+function hideChoices() { $('choices').hidden = true; clearTimeout(choiceTimer); }
 function knowsSomething() { return compiled.length > 0 || (base && settings.useBase); }
 function say(msg, frames) { $('guessTxt').textContent = msg; $('guessBar').style.width = '0'; seg.keepMsg = frames; }
 function diag(m) {

@@ -15,6 +15,7 @@ ap.add_argument('data'); ap.add_argument('--out', default='models'); ap.add_argu
 ap.add_argument('--lang', default='LSF'); ap.add_argument('--texts', default=None)
 ap.add_argument('--epochs', type=int, default=30); ap.add_argument('--hidden', type=int, default=192)
 ap.add_argument('--test-frac', type=float, default=0.15); ap.add_argument('--f16', action='store_true')
+ap.add_argument('--no-aug', action='store_true', help='entraînement rapide : sans les variantes augmentées')
 ap.add_argument('--final', action='store_true', help='après évaluation, réentraîne sur tous les signeurs')
 a = ap.parse_args()
 torch.manual_seed(0); np.random.seed(0); torch.set_num_threads(4)
@@ -29,6 +30,7 @@ us = sorted(set(signers)); rng = np.random.default_rng(0); rng.shuffle(us)
 test_s = set(us[:max(1, int(len(us) * a.test_frac))])
 te = np.array([s in test_s for s in signers]) & ~aug
 tr = np.array([s not in test_s for s in signers])
+if a.no_aug: tr &= ~aug
 split = f'par signeur ({len(test_s)} signeurs jamais vus sur {len(us)})'
 
 def chan(Z):  # [n, 2*N*DIM] (position puis vitesse, image par image) -> [n, 2*DIM, N]

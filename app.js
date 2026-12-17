@@ -1,7 +1,7 @@
 // SignaVoix — reconnaissance de signes sur l'appareil + voix du téléphone.
 // Compatible iOS Safari 16.4+ et Android Chrome. Aucune donnée ne quitte le téléphone.
-import { FilesetResolver, HandLandmarker, PoseLandmarker } from './vendor/vision_bundle.mjs';
-import { DIM, N, bodyFrame, assignHands, frameFeatures, isResting, motionOf, resample } from './features.js';
+import { FilesetResolver, HandLandmarker, PoseLandmarker, FaceLandmarker } from './vendor/vision_bundle.mjs';
+import { DIM, FULL, N, FACE_ANCHORS, bodyFrame, assignHands, frameFeatures, faceExtra, isResting, motionOf, resample } from './features.js';
 import { loadBaseModel } from './model.js';
 import qrcode from './vendor/qrcode.mjs';
 
@@ -22,8 +22,8 @@ const saveSettings = () => store.set('settings', settings);
 // Signes enregistrés dans un ancien format (avant l'ajout du visage, par ex.) : on garde la liste
 // des mots, seuls les exemples sont à refaire.
 let vocab = store.get('vocab', []);
-const toRelearn = vocab.filter(v => v.samples?.length && v.samples[0]?.[0]?.length !== DIM).map(v => v.text);
-for (const v of vocab) if (v.samples?.length && v.samples[0]?.[0]?.length !== DIM) v.samples = [];
+const toRelearn = vocab.filter(v => v.samples?.length && v.samples[0]?.[0]?.length !== FULL).map(v => v.text);
+for (const v of vocab) if (v.samples?.length && v.samples[0]?.[0]?.length !== FULL) v.samples = [];
 const saveVocab = () => store.set('vocab', vocab);
 
 /* ---------------- Voix (sort du haut-parleur du téléphone) ---------------- */
@@ -145,7 +145,7 @@ $('hear').onclick = () => { finalTxt = ''; $('heard').innerHTML = '<i>J\'écoute
 
 /* ---------------- Caméra + détection des mains ---------------- */
 const video = $('cam'), canvas = $('overlay'), ctx = canvas.getContext('2d');
-let landmarker, poser, base, stream, running = false;
+let landmarker, poser, facer, base, stream, running = false;
 
 async function fetchWithProgress(url, onP) {
   const r = await fetch(url);
@@ -179,6 +179,15 @@ async function loadModel() {
     try { poser = await PoseLandmarker.createFromOptions(fileset, popts('GPU')); }
     catch { poser = await PoseLandmarker.createFromOptions(fileset, popts('CPU')); }
   } catch (e) { console.warn('Buste indisponible', e); }
+  // Visage détaillé : 478 points + expressions. Facultatif aussi.
+  msg.textContent = 'Chargement du visage…';
+  try {
+    const fbuf = new Uint8Array(await (await fetch('vendor/face_landmarker.task')).arrayBuffer());
+    const fopts = d => ({ baseOptions: { modelAssetBuffer: fbuf, delegate: d }, runningMode: 'VIDEO', numFaces: 1, outputFaceBlendshapes: true,
+      minFaceDetectionConfidence: 0.5, minFacePresenceConfidence: 0.5, minTrackingConfidence: 0.5 });
+    try { facer = await FaceLandmarker.createFromOptions(fileset, fopts('GPU')); }
+    catch { facer = await FaceLandmarker.createFromOptions(fileset, fopts('CPU')); }
+  } catch (e) { console.warn('Visage indisponible', e); }
   base = await loadBaseModel();
   base?.applyNames();
   msg.textContent = '';
@@ -188,7 +197,7 @@ async function startCamera() {
   stream?.getTracks().forEach(t => t.stop());
   stream = await navigator.mediaDevices.getUserMedia({
     audio: false,
-    video: { facingMode: settings.facing, width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30, max: 30 } }
+    video: { facingMode: settings.facing, width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 60, max: 60 } }
   });
   video.srcObject = stream;
   video.setAttribute('playsinline', ''); video.muted = true; // indispensable sur iPhone
@@ -223,10 +232,11 @@ class OneEuro {
 const filters = [[], []], poseF = [];
 for (const F of filters) for (let i = 0; i < 63; i++) F.push(new OneEuro());
 for (let i = 0; i < 33 * 2; i++) poseF.push(new OneEuro(1, 0.05));
+const faceF = []; for (let i = 0; i < FACE_ANCHORS.length * 2; i++) faceF.push(new OneEuro(1.2, 0.05));
 const lastSeen = [0, 0];
 
 /* ---------------- Comparaison de gestes : DTW sur séquences rééchantillonnées ---------------- */
-function fd(a, b) { let s = 0; for (let k = 0; k < DIM; k++) { const d = a[k] - b[k]; s += d * d; } return Math.sqrt(s); }
+function fd(a, b) { let s = 0; for (let k = 0; k < FULL; k++) { const d = a[k] - b[k]; s += d * d; } return Math.sqrt(s); }
 const BAND = 7, SKIP = 8; // SKIP : début du geste qu'on peut ignorer (transition depuis le signe précédent)
 const D = new Float32Array((N + 1) * (N + 1)), PL = new Uint8Array((N + 1) * (N + 1));
 // DTW à début libre : le geste mesuré (A) peut commencer jusqu'à SKIP images « en retard » sur l'exemple (B).
@@ -314,32 +324,39 @@ function adapt(m) {
   if (window.__fixedThresholds) return; // tests uniquement
   // ~10 s d'historique, et seulement les moments les plus calmes (10 %) : signer sans
   // s'arrêter ne doit pas faire croire que la caméra tremble
-  noise.vals.push(m); if (noise.vals.length > 300) noise.vals.shift();
+  noise.vals.push(m); if (noise.vals.length > 450) noise.vals.shift();
   if (++noise.n % 15 || noise.vals.length < 30) return;
   const v = [...noise.vals].sort((a, b) => a - b), floor = v[Math.floor(v.length * 0.1)];
   // plafonds : sous la vitesse médiane d'un vrai signe (≈0,044, mesurée sur le corpus LSFB)
   MOVE_OFF = Math.min(0.034, Math.max(0.02, floor * 2.2));
   MOVE_ON = Math.min(0.06, Math.max(0.04, MOVE_OFF * 1.8));
 }
-const seg = { keepMsg: 0, evalEvery: 110, buf: [], prev: null, stillSince: 0, lostSince: 0, moved: false, armed: true, lastEval: 0, lastHands: 0 };
+const seg = { keepMsg: 0, evalEvery: 110, buf: [], bt: [], prev: null, stillSince: 0, lostSince: 0, moved: false, armed: true, lastEval: 0, lastHands: 0 };
 let phraseWords = [];
 
-// Mouvement mesuré sur ~4 images (≈130 ms) : un vrai geste avance dans une direction,
-// le tremblement de la détection va dans tous les sens et s'annule -> bruit divisé par ~4.
-const WIN = 4, hist = [], PRE = 8, preroll = [];
+// Tout est mesuré en TEMPS, pas en images : 30 ou 60 im/s donnent les mêmes seuils.
+// Mouvement mesuré sur ≈130 ms, ramené à « par 1/30 s » : un vrai geste avance dans une direction,
+// le tremblement de la détection va dans tous les sens et s'annule.
+const FR = 1000 / 30, WIN_MS = 133, PRE_MS = 270, hist = [], preroll = [];
+let lastT = 0;
 function onFrame(feat, present, t) {
+  const dtn = Math.min(3, Math.max(0.2, (t - (lastT || t - FR)) / FR)); lastT = t; // durée de cette image, en 1/30 s
   if (!present) { hist.length = 0; preroll.length = 0; }
-  else { hist.push(feat); if (hist.length > WIN + 1) hist.shift(); preroll.push(feat); if (preroll.length > PRE) preroll.shift(); }
-  const m = !present ? 0 : hist.length > WIN ? motionOf(feat, hist[0]) / WIN : hist.length > 1 ? motionOf(feat, hist[hist.length - 2]) : 0;
+  else {
+    hist.push({ f: feat, t }); while (hist.length > 2 && t - hist[1].t >= WIN_MS) hist.shift();
+    preroll.push({ f: feat, t }); while (preroll.length && t - preroll[0].t > PRE_MS) preroll.shift();
+  }
+  const h0 = hist[0];
+  const m = !present || hist.length < 2 ? 0 : motionOf(feat, h0.f) / Math.max(1, (t - h0.t) / FR);
   seg.prev = present ? feat : null;
-  if (present) seg.path = (seg.path || 0) + m;
+  if (present) seg.path = (seg.path || 0) + m * dtn;
 
   if (!present) {
     seg.prevPresent = false;
     if (!seg.lostSince) seg.lostSince = t;
     if (seg.buf.length && t - seg.lostSince > 160) endSegment('mains baissées');
     if (seg.lastHands && t - seg.lostSince > 1100) { seg.lastHands = 0; endPhrase(); }
-    seg.armed = true; if (--seg.keepMsg <= 0) showGuess(null);
+    seg.armed = true; if ((seg.keepMsg -= dtn) <= 0) showGuess(null);
     return;
   }
   seg.lostSince = 0; seg.lastHands = t;
@@ -350,37 +367,46 @@ function onFrame(feat, present, t) {
   if (m > MOVE_ON) {
     seg.stillSince = 0;
     // reprise après une pause : on garde les ~0,25 s précédentes, le début lent du signe
-    if (!seg.armed && !seg.buf.length) { seg.armed = true; seg.path = m; seg.buf = preroll.slice(0, -1); }
+    if (!seg.armed && !seg.buf.length) { seg.armed = true; seg.path = m; const p = preroll.slice(0, -1); seg.buf = p.map(e => e.f); seg.bt = p.map(e => e.t); }
   }
   else if (m < MOVE_OFF) { if (!seg.stillSince) seg.stillSince = t; }
 
   if (seg.armed) {
-    seg.buf.push(feat);
+    seg.buf.push(feat); seg.bt.push(t);
     if (m > MOVE_ON) seg.moved = true;
-    if (seg.buf.length > 150) seg.buf.shift(); // 5 s max
+    while (t - seg.bt[0] > 5000) { seg.buf.shift(); seg.bt.shift(); } // 5 s max
+    const dur = t - seg.bt[0];
     // Pause immobile après un mouvement = fin du signe
-    if (seg.moved && seg.stillSince && t - seg.stillSince > settings.hold && seg.buf.length >= 8) {
+    if (seg.moved && seg.stillSince && t - seg.stillSince > settings.hold && dur >= 230) {
       endSegment('pause'); seg.armed = false;
-    } else if (!seg.moved && seg.stillSince && t - seg.stillSince > settings.hold * 2.2 && seg.buf.length >= 12) {
+    } else if (!seg.moved && seg.stillSince && t - seg.stillSince > settings.hold * 2.2 && dur >= 370) {
       // signe statique (lettre, forme de main tenue) : la main apparaît déjà formée et reste immobile
       endSegment('tenue'); seg.armed = false;
-    } else if (t - seg.lastEval > seg.evalEvery && seg.buf.length >= 6 && !training) {
+    } else if (t - seg.lastEval > seg.evalEvery && dur >= 170 && !training) {
       // aperçu en direct ; sur un téléphone lent on l'espace pour ne jamais ralentir la caméra
       const c0 = performance.now(); seg.lastEval = t; seg.keepMsg = 0;
-      const g = knowsSomething() ? classify(trimStill(seg.buf)) : null;
+      const g = knowsSomething() ? classify(trimStill(seg.buf, seg.bt)) : null;
       if (g?.v) showGuess(g); else if (seg.moved) { $('guessTxt').textContent = '● Geste en cours…'; $('guessBar').style.width = '0'; }
       seg.evalEvery = Math.max(110, (performance.now() - c0) * 5);
     }
   }
 }
-function trimStill(buf) { // retire l'immobilité finale pour comparer le geste lui-même
-  let e = buf.length;
-  while (e > 6 + WIN && motionOf(buf[e - 1], buf[e - 1 - WIN]) / WIN < MOVE_OFF * 0.5) e--;
-  return buf.slice(0, Math.min(buf.length, e + 3));
+function trimStill(buf, bt) { // retire l'immobilité finale pour comparer le geste lui-même
+  let e = buf.length, j = e - 1;
+  for (;;) {
+    while (j > 0 && bt[e - 1] - bt[j] < WIN_MS) j--;
+    if (j <= 0 || bt[e - 1] - bt[0] < 200 + WIN_MS) break;
+    if (motionOf(buf[e - 1], buf[j]) / ((bt[e - 1] - bt[j]) / FR) >= MOVE_OFF * 0.5) break;
+    e--;
+  }
+  // garde ≈100 ms d'immobilité finale
+  let k = e; while (k < buf.length && bt[k] - bt[e - 1] < 100) k++;
+  return buf.slice(0, k);
 }
 function endSegment() {
-  const s = trimStill(seg.buf), path = seg.path || 0; seg.buf = []; seg.moved = false; seg.stillSince = 0; seg.path = 0;
-  if (s.length < 5 || path < MOVE_ON * 6) return; // trop peu de déplacement : du bruit, pas un signe
+  const dur = seg.bt.length ? seg.bt[seg.bt.length - 1] - seg.bt[0] : 0;
+  const s = trimStill(seg.buf, seg.bt), path = seg.path || 0; seg.buf = []; seg.bt = []; seg.moved = false; seg.stillSince = 0; seg.path = 0;
+  if (s.length < 4 || dur < 140 || path < MOVE_ON * 6) return; // trop peu de déplacement : du bruit, pas un signe
   if (training) return trainSample(s);
   if (!knowsSomething()) { // rien à reconnaître : on le dit clairement au lieu de rester muet
     say('Je ne connais encore aucun signe : touchez « Apprendre un signe »', 90);
@@ -437,11 +463,25 @@ function loop() {
 }
 const schedule = () => video.requestVideoFrameCallback ? video.requestVideoFrameCallback(loop) : requestAnimationFrame(loop);
 
-let pose = null, poseT = 0, frameNo = 0;
+let pose = null, poseT = 0, frameNo = 0, face = null, faceT = 0, mesh = null;
 function process(res, t, src) {
   const aspect = (src.videoWidth || src.width || 640) / (src.videoHeight || src.height || 480);
-  // Buste : une image sur deux suffit (il bouge peu) — garde la détection des mains à pleine vitesse
-  if (poser && (frameNo++ & 1) === 0) {
+  // Mains à chaque image ; buste et visage en alternance (ils bougent moins vite que les doigts)
+  const odd = (frameNo++ & 1) === 1;
+  if (facer && (odd || !poser)) {
+    try {
+      const fr = facer.detectForVideo(src, t), M = fr.faceLandmarks?.[0];
+      if (M) {
+        mesh = M; faceT = t;
+        const pts = FACE_ANCHORS.map((k, i) => ({ x: faceF[i * 2].f(M[k].x * aspect, t), y: faceF[i * 2 + 1].f(M[k].y, t) }));
+        const w = Math.hypot((M[454].x - M[234].x) * aspect, M[454].y - M[234].y);
+        const blend = new Map((fr.faceBlendshapes?.[0]?.categories || []).map(c => [c.categoryName, c.score]));
+        face = { pts, w, blend };
+      }
+    } catch {}
+  }
+  if (t - faceT > 500) { face = null; mesh = null; }
+  if (poser && !odd) {
     try {
       const pr = poser.detectForVideo(src, t);
       const P = pr.landmarks?.[0];
@@ -460,7 +500,12 @@ function process(res, t, src) {
   draw(slots, pose);
   const body = bodyFrame(pose, slots.filter(Boolean), aspect);
   const present = slots.some(L => L && !isResting(L, body));
-  onFrame(present ? frameFeatures(slots, body, aspect) : null, present, t);
+  let feat = null;
+  if (present) {
+    feat = new Float32Array(FULL); feat.set(frameFeatures(slots, body, aspect));
+    feat.set(faceExtra(face, slots.map(L => L && !isResting(L, body) ? L : null), aspect), DIM);
+  }
+  onFrame(feat, present, t);
 }
 
 const BONES = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
@@ -473,7 +518,12 @@ function draw(hands, pose) {
   const vw = video.videoWidth || 640, vh = video.videoHeight || 480;
   const s = Math.max(W / vw, H / vh), ox = (W - vw * s) / 2, oy = (H - vh * s) / 2;
   const P = p => [ox + p.x * vw * s, oy + p.y * vh * s];
-  if (pose) { // repères du visage utilisés pour l'emplacement des mains
+  if (mesh) { // maillage du visage : 478 points
+    ctx.fillStyle = '#ffffff55';
+    for (const p of mesh) { const [x, y] = P(p); ctx.fillRect(x - 0.8, y - 0.8, 1.6, 1.6); }
+    ctx.fillStyle = '#ffffffdd';
+    for (const k of FACE_ANCHORS) { const [x, y] = P(mesh[k]); ctx.beginPath(); ctx.arc(x, y, 3, 0, 7); ctx.fill(); }
+  } else if (pose) { // repères du visage utilisés pour l'emplacement des mains
     ctx.fillStyle = '#ffffffcc';
     for (const i of [0, 2, 5, 7, 8, 9, 10]) { const [x, y] = P(pose[i]); ctx.beginPath(); ctx.arc(x, y, 4, 0, 7); ctx.fill(); }
   }
@@ -501,7 +551,7 @@ $('learnGo').onclick = () => {
   let entry = vocab.find(v => v.text.toLowerCase() === text.toLowerCase());
   if (!entry) { entry = { id: Date.now().toString(36), text, samples: [] }; vocab.push(entry); }
   training = { entry, n: 0 };
-  seg.buf = []; seg.armed = true; seg.moved = false;
+  seg.buf = []; seg.bt = []; seg.armed = true; seg.moved = false;
   $('rec').hidden = false; $('dots').hidden = false; $('learnGo').textContent = 'Arrêter';
   $('recMsg').textContent = `Faites le signe « ${text} »`;
   [...$('dots').children].forEach(d => d.classList.remove('done'));
@@ -551,7 +601,7 @@ $('importV').onchange = async e => {
   try {
     const data = JSON.parse(await e.target.files[0].text());
     for (const v of data.vocab || []) {
-      v.samples = (v.samples || []).filter(x => x?.[0]?.length === DIM); // ancien format : mot gardé, exemples à refaire
+      v.samples = (v.samples || []).filter(x => x?.[0]?.length === FULL); // ancien format : mot gardé, exemples à refaire
       const ex = vocab.find(x => x.text.toLowerCase() === v.text.toLowerCase());
       if (ex) ex.samples = ex.samples.concat(v.samples).slice(-8); else vocab.push(v);
     }

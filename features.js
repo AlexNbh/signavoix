@@ -124,11 +124,11 @@ export function motionOf(a, b) {
 }
 
 export function resample(seq, n = N) {
-  const out = [], L = seq.length;
+  const out = [], L = seq.length, D = seq[0].length; // DIM, ou FULL avec le visage détaillé
   for (let i = 0; i < n; i++) {
     const t = L === 1 ? 0 : i * (L - 1) / (n - 1), a = Math.floor(t), b = Math.min(L - 1, a + 1), u = t - a;
-    const f = new Float32Array(DIM);
-    for (let k = 0; k < DIM; k++) f[k] = seq[a][k] * (1 - u) + seq[b][k] * u;
+    const f = new Float32Array(D);
+    for (let k = 0; k < D; k++) f[k] = seq[a][k] * (1 - u) + seq[b][k] * u;
     out.push(f);
   }
   return out;
@@ -161,4 +161,39 @@ export function modelInput(seq) {
     x[N * DIM + i * DIM + k] = i ? (R[i][k] - R[i - 1][k]) * 3 : 0;
   }
   return x;
+}
+
+// ---- Visage détaillé (maillage de 478 points) : uniquement pour les signes appris par l'utilisateur.
+// Le vocabulaire de base reste sur les DIM premières valeurs (son corpus n'a pas ce maillage).
+// Repères : menton, front, bout du nez, bouche, joue G, joue D, œil G, œil D, tempe G, tempe D, lèvre inf., sourcils.
+export const FACE_ANCHORS = [152, 10, 1, 13, 205, 425, 159, 386, 234, 454, 17, 9];
+// Expressions du visage : en LSF elles font partie de la grammaire (question, négation, intensité).
+export const BLEND = [['browInnerUp'], ['browDownLeft', 'browDownRight'], ['browOuterUpLeft', 'browOuterUpRight'],
+  ['eyeSquintLeft', 'eyeSquintRight'], ['eyeWideLeft', 'eyeWideRight'], ['jawOpen'], ['mouthPucker'],
+  ['mouthFunnel'], ['cheekPuff'], ['mouthSmileLeft', 'mouthSmileRight'], ['mouthFrownLeft', 'mouthFrownRight'], ['mouthRollLower']];
+const HP = [8, 9, 4]; // bout de l'index, centre de la paume, bout du pouce
+export const EX_DIM = 2 * HP.length * FACE_ANCHORS.length + BLEND.length;
+export const FULL = DIM + EX_DIM;
+
+// face : { pts: [{x,y}] (FACE_ANCHORS, déjà en x*aspect), w: largeur du visage, blend: Map nom -> score } | null
+export function faceExtra(face, slots, aspect, out = new Float32Array(EX_DIM)) {
+  out.fill(0);
+  if (!face || !(face.w > 0.01)) return out;
+  for (let s = 0; s < 2; s++) {
+    const L = slots[s]; if (!L) continue;
+    HP.forEach((h, i) => {
+      const x = L[h].x * aspect, y = L[h].y;
+      face.pts.forEach((p, j) => {
+        // « contact » : 2 quand le doigt touche le repère, 0 au-delà d'un demi-visage
+        const d = Math.hypot(x - p.x, y - p.y) / face.w;
+        out[(s * HP.length + i) * FACE_ANCHORS.length + j] = Math.max(0, 1 - d / 0.5) * 2;
+      });
+    });
+  }
+  const o = 2 * HP.length * FACE_ANCHORS.length;
+  BLEND.forEach((names, i) => {
+    let v = 0; for (const n of names) v += face.blend?.get(n) || 0;
+    out[o + i] = v / names.length * 1.5;
+  });
+  return out;
 }

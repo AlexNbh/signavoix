@@ -223,48 +223,65 @@ const lastSeen = [0, 0];
 
 /* ---------------- Comparaison de gestes : DTW sur séquences rééchantillonnées ---------------- */
 function fd(a, b) { let s = 0; for (let k = 0; k < DIM; k++) { const d = a[k] - b[k]; s += d * d; } return Math.sqrt(s); }
-const BAND = 7;
-const D = new Float32Array((N + 1) * (N + 1));
-function dtw(A, B, cutoff = Infinity) {
-  D.fill(Infinity); D[0] = 0;
+const BAND = 7, SKIP = 8; // SKIP : début du geste qu'on peut ignorer (transition depuis le signe précédent)
+const D = new Float32Array((N + 1) * (N + 1)), PL = new Uint8Array((N + 1) * (N + 1));
+// DTW à début libre : le geste mesuré (A) peut commencer jusqu'à SKIP images « en retard » sur l'exemple (B).
+// Coût moyen par étape du chemin, pour comparer équitablement des alignements de longueurs différentes.
+function dtw(A, B, cutoff = Infinity, openBegin = true) {
+  D.fill(Infinity); PL.fill(0);
+  const W = N + 1;
+  for (let i = 0; i <= (openBegin ? SKIP : 0); i++) D[i * W] = 0; // le geste peut avoir un début en trop
+  if (openBegin) for (let j = 1; j <= SKIP; j++) D[j] = 0;       // ... ou un début manquant
   for (let i = 1; i <= N; i++) {
     let rowMin = Infinity;
-    for (let j = Math.max(1, i - BAND); j <= Math.min(N, i + BAND); j++) {
+    for (let j = Math.max(1, i - BAND - (openBegin ? SKIP : 0)); j <= Math.min(N, i + BAND + (openBegin ? SKIP : 0)); j++) {
       const c = fd(A[i - 1], B[j - 1]);
-      const v = c + Math.min(D[(i - 1) * (N + 1) + j], D[i * (N + 1) + j - 1], D[(i - 1) * (N + 1) + j - 1]);
-      D[i * (N + 1) + j] = v; if (v < rowMin) rowMin = v;
+      let p = (i - 1) * W + j - 1, best = D[p]; // diagonale
+      if (D[(i - 1) * W + j] < best) { p = (i - 1) * W + j; best = D[p]; }
+      if (D[i * W + j - 1] < best) { p = i * W + j - 1; best = D[p]; }
+      if (best === Infinity) continue;
+      const k = i * W + j; D[k] = best + c; PL[k] = PL[p] + 1;
+      const avg = D[k] / PL[k]; if (avg < rowMin) rowMin = avg;
     }
-    if (rowMin / N > cutoff) return Infinity; // abandon anticipé : rapide même avec beaucoup de signes
+    if (rowMin > cutoff * 1.5) return Infinity; // abandon anticipé : rapide même avec beaucoup de signes
   }
-  return D[N * (N + 1) + N] / N;
+  const k = N * W + N; return PL[k] ? D[k] / PL[k] : Infinity;
 }
 const toF32 = s => s.map(f => Float32Array.from(f));
 let compiled = []; // vocab compilé en Float32Array
-function compile() { compiled = vocab.map(v => ({ v, S: v.samples.map(toF32) })); }
+function compile() { compiled = vocab.map(v => ({ v, S: v.samples.map(toF32) })); calibrateAll(); }
+
+// Seuils d'acceptation : on tient compte de la variabilité des exemples d'un signe (spread)
+// ET de la distance au signe connu le plus proche (nearest) : un signe très différent des autres
+// peut être accepté plus largement, deux signes proches demandent plus de précision.
+function calibrateAll() {
+  for (const a of compiled) {
+    let s = 0, n = 0, near = Infinity;
+    for (let i = 0; i < a.S.length; i++) for (let j = i + 1; j < a.S.length; j++) { s += dtw(a.S[i], a.S[j], Infinity, false); n++; }
+    for (const b of compiled) if (b !== a) for (const x of a.S) for (const y of b.S) near = Math.min(near, dtw(x, y, Infinity, false));
+    a.v.spread = n ? s / n : 0.6; a.v.nearest = near;
+  }
+}
+function calibrate() {} // conservé pour compatibilité : le calibrage se fait dans compile()
 compile();
 
-function calibrate(entry) { // seuil d'acceptation propre à chaque signe
-  const S = entry.samples.map(toF32); let s = 0, n = 0;
-  for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length; j++) { s += dtw(S[i], S[j]); n++; }
-  entry.spread = n ? s / n : 1.2;
-}
 function classifyPersonal(seq) {
   if (!compiled.length) return null;
   const A = resample(seq);
   const best = new Map();
   for (const { v, S } of compiled) {
     for (const B of S) {
-      const d = dtw(A, B, 8);
+      const d = dtw(A, B, 6);
       if (d < (best.get(v.id)?.d ?? Infinity)) best.set(v.id, { v, d });
     }
   }
   const ranked = [...best.values()].sort((a, b) => a.d - b.d);
   if (!ranked.length || !isFinite(ranked[0].d)) return null;
-  const top = ranked[0];
-  const thr = Math.max(0.9, (top.v.spread || 1.2) * settings.strict);
+  const top = ranked[0], v = top.v, k = settings.strict / 2; // exigence : 0,6 (stricte) à 1,5 (souple)
+  const thr = Math.max(0.8, v.spread * 4, Math.min(isFinite(v.nearest) ? v.nearest * 0.5 : 1.4, 2.2)) * k;
   const margin = ranked[1] ? ranked[1].d / top.d : 2;
   const conf = Math.max(0, Math.min(1, 1 - top.d / thr));
-  return { v: top.v, d: top.d, conf, ok: top.d < thr && margin > 1.08, src: 'perso' };
+  return { v, d: top.d, thr, conf, ok: top.d < thr && margin > 1.2, src: 'perso' };
 }
 // Deux niveaux : les signes appris par l'utilisateur passent en priorité (c'est SA façon de signer),
 // puis le vocabulaire de base pré-entraîné, accepté seulement s'il est sûr de lui.
@@ -285,15 +302,36 @@ function classify(seq) {
 /* ---------------- Découpage automatique des signes ---------------- */
 // Un signe commence quand les mains bougent, se termine par une courte pause immobile
 // ou quand les mains sortent du champ. Pas de bouton : on signe naturellement.
-const MOVE_ON = 0.05, MOVE_OFF = 0.028;
+// Seuils de mouvement adaptés à chaque téléphone : on mesure en continu le « tremblement »
+// de base de la détection (caméra, lumière, appareil) et on place les seuils au-dessus.
+let MOVE_ON = 0.06, MOVE_OFF = 0.028; // prudent tant que la caméra n'est pas mesurée
+const noise = { vals: [], n: 0 };
+function adapt(m) {
+  if (window.__fixedThresholds) return; // tests uniquement
+  // ~10 s d'historique, et seulement les moments les plus calmes (10 %) : signer sans
+  // s'arrêter ne doit pas faire croire que la caméra tremble
+  noise.vals.push(m); if (noise.vals.length > 300) noise.vals.shift();
+  if (++noise.n % 15 || noise.vals.length < 30) return;
+  const v = [...noise.vals].sort((a, b) => a - b), floor = v[Math.floor(v.length * 0.1)];
+  // plafonds : sous la vitesse médiane d'un vrai signe (≈0,044, mesurée sur le corpus LSFB)
+  MOVE_OFF = Math.min(0.034, Math.max(0.02, floor * 2.2));
+  MOVE_ON = Math.min(0.06, Math.max(0.04, MOVE_OFF * 1.8));
+}
 const seg = { keepMsg: 0, evalEvery: 110, buf: [], prev: null, stillSince: 0, lostSince: 0, moved: false, armed: true, lastEval: 0, lastHands: 0 };
 let phraseWords = [];
 
+// Mouvement mesuré sur ~4 images (≈130 ms) : un vrai geste avance dans une direction,
+// le tremblement de la détection va dans tous les sens et s'annule -> bruit divisé par ~4.
+const WIN = 4, hist = [], PRE = 8, preroll = [];
 function onFrame(feat, present, t) {
-  const m = present ? motionOf(feat, seg.prev) : 0;
+  if (!present) { hist.length = 0; preroll.length = 0; }
+  else { hist.push(feat); if (hist.length > WIN + 1) hist.shift(); preroll.push(feat); if (preroll.length > PRE) preroll.shift(); }
+  const m = !present ? 0 : hist.length > WIN ? motionOf(feat, hist[0]) / WIN : hist.length > 1 ? motionOf(feat, hist[hist.length - 2]) : 0;
   seg.prev = present ? feat : null;
+  if (present) seg.path = (seg.path || 0) + m;
 
   if (!present) {
+    seg.prevPresent = false;
     if (!seg.lostSince) seg.lostSince = t;
     if (seg.buf.length && t - seg.lostSince > 160) endSegment('mains baissées');
     if (seg.lastHands && t - seg.lostSince > 1100) { seg.lastHands = 0; endPhrase(); }
@@ -301,8 +339,15 @@ function onFrame(feat, present, t) {
     return;
   }
   seg.lostSince = 0; seg.lastHands = t;
+  if (seg.prevPresent) adapt(m);
+  seg.prevPresent = true;
+  if (settings.diag) diag(m);
 
-  if (m > MOVE_ON) { seg.stillSince = 0; if (!seg.armed && !seg.buf.length) seg.armed = true; }
+  if (m > MOVE_ON) {
+    seg.stillSince = 0;
+    // reprise après une pause : on garde les ~0,25 s précédentes, le début lent du signe
+    if (!seg.armed && !seg.buf.length) { seg.armed = true; seg.path = m; seg.buf = preroll.slice(0, -1); }
+  }
   else if (m < MOVE_OFF) { if (!seg.stillSince) seg.stillSince = t; }
 
   if (seg.armed) {
@@ -317,24 +362,37 @@ function onFrame(feat, present, t) {
       endSegment('tenue'); seg.armed = false;
     } else if (t - seg.lastEval > seg.evalEvery && seg.buf.length >= 6 && !training) {
       // aperçu en direct ; sur un téléphone lent on l'espace pour ne jamais ralentir la caméra
-      const c0 = performance.now(); seg.lastEval = t; seg.keepMsg = 0; showGuess(classify(trimStill(seg.buf)));
+      const c0 = performance.now(); seg.lastEval = t; seg.keepMsg = 0;
+      const g = knowsSomething() ? classify(trimStill(seg.buf)) : null;
+      if (g?.v) showGuess(g); else if (seg.moved) { $('guessTxt').textContent = '● Geste en cours…'; $('guessBar').style.width = '0'; }
       seg.evalEvery = Math.max(110, (performance.now() - c0) * 5);
     }
   }
 }
 function trimStill(buf) { // retire l'immobilité finale pour comparer le geste lui-même
   let e = buf.length;
-  while (e > 6 && motionOf(buf[e - 1], buf[e - 2]) < MOVE_OFF) e--;
+  while (e > 6 + WIN && motionOf(buf[e - 1], buf[e - 1 - WIN]) / WIN < MOVE_OFF * 0.5) e--;
   return buf.slice(0, Math.min(buf.length, e + 3));
 }
 function endSegment() {
-  const s = trimStill(seg.buf); seg.buf = []; seg.moved = false; seg.stillSince = 0;
-  if (s.length < 5) return;
+  const s = trimStill(seg.buf), path = seg.path || 0; seg.buf = []; seg.moved = false; seg.stillSince = 0; seg.path = 0;
+  if (s.length < 5 || path < MOVE_ON * 6) return; // trop peu de déplacement : du bruit, pas un signe
   if (training) return trainSample(s);
+  if (!knowsSomething()) { // rien à reconnaître : on le dit clairement au lieu de rester muet
+    say('Je ne connais encore aucun signe : touchez « Apprendre un signe »', 90);
+    $('btnLearn').classList.add('pulse'); return;
+  }
   const r = classify(s);
+  window.__segLog?.push({ n: s.length, text: r?.v?.text, ok: r?.ok, d: r?.d, thr: r?.thr, conf: r?.conf }); // tests
   showGuess(null);
   if (r?.ok) accept(r.v.text);
-  else if (r?.v) { $('guessTxt').textContent = 'Signe non reconnu — refaites-le ou apprenez-le'; $('guessBar').style.width = '0'; seg.keepMsg = 45; }
+  else say('Signe non reconnu : refaites-le plus nettement, ou apprenez-le', 60);
+}
+function knowsSomething() { return compiled.length > 0 || (base && settings.useBase); }
+function say(msg, frames) { $('guessTxt').textContent = msg; $('guessBar').style.width = '0'; seg.keepMsg = frames; }
+function diag(m) {
+  const st = training ? 'apprentissage' : !seg.armed ? 'attend un mouvement' : seg.moved ? (seg.stillSince ? 'pause…' : 'geste') : 'prêt';
+  $('fps').textContent = `${$('fps').dataset.f || ''} · mvt ${m.toFixed(3)} · pause<${MOVE_OFF.toFixed(3)} geste>${MOVE_ON.toFixed(3)} · ${st} · ${compiled.length} signes`;
 }
 let phraseDone = false;
 function accept(text) {
@@ -350,7 +408,7 @@ function endPhrase() {
 }
 function renderPhrase() { $('phrase').innerHTML = phraseWords.slice(-8).map(w => `<span>${esc(w)}</span>`).join(''); }
 function showGuess(r) {
-  if (!r || !r.v) { $('guessTxt').textContent = compiled.length || base ? '' : 'Apprenez vos premiers signes pour commencer'; $('guessBar').style.width = '0'; return; }
+  if (!r || !r.v) { $('guessTxt').textContent = knowsSomething() ? '' : 'Aucun signe connu : touchez « Apprendre un signe »'; $('guessBar').style.width = '0'; return; }
   $('guessTxt').textContent = (r.ok ? '' : '… ') + r.v.text;
   $('guessBar').style.width = Math.round(r.conf * 100) + '%';
 }
@@ -369,7 +427,7 @@ function loop() {
     let res;
     try { res = landmarker.detectForVideo(video, now); } catch (e) { console.warn(e); }
     if (res) process(res, now, video);
-    fpsN++; if (now - fpsT > 1000) { $('fps').textContent = fpsN + ' im/s'; fpsN = 0; fpsT = now; }
+    fpsN++; if (now - fpsT > 1000) { $('fps').dataset.f = fpsN + ' im/s'; if (!settings.diag) $('fps').textContent = fpsN + ' im/s'; fpsN = 0; fpsT = now; }
   }
   schedule();
 }
@@ -443,6 +501,7 @@ $('learnGo').onclick = () => {
   $('learn').style.background = 'transparent'; $('learn').querySelector('.sheet-in').style.opacity = .92;
 };
 function trainSample(s) {
+  window.__trainLog?.push(s.length); // tests
   const { entry } = training;
   entry.samples.push(resample(s).map(f => Array.from(f, x => Math.round(x * 1000) / 1000)));
   if (entry.samples.length > 8) entry.samples.shift();
@@ -519,7 +578,7 @@ function setStatus(t, kind) { const s = $('status'); s.textContent = t; s.classN
 function openSheet(id) { document.querySelectorAll('.sheet').forEach(s => s.hidden = s.id !== id); }
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { if (training) stopTraining(); openSheet(null); });
 document.querySelectorAll('.sheet').forEach(s => s.addEventListener('click', e => { if (e.target === s && !training) openSheet(null); }));
-$('btnLearn').onclick = () => { renderVocab(); renderSuggest(); renderBase(); openSheet('learn'); };
+$('btnLearn').onclick = () => { $('btnLearn').classList.remove('pulse'); renderVocab(); renderSuggest(); renderBase(); openSheet('learn'); };
 $('btnQuick').onclick = () => { renderQuick(); openSheet('quick'); };
 $('openMenu').onclick = () => { loadVoices(); syncSettingsUI(); openSheet('menu'); };
 $('btnUndo').onclick = () => { phraseWords.pop(); renderPhrase(); };
@@ -531,7 +590,7 @@ function syncSettingsUI() {
   $('rate').value = settings.rate; $('rateV').textContent = (+settings.rate).toFixed(2);
   $('mode').value = settings.mode; $('hold').value = settings.hold; $('holdV').textContent = settings.hold + ' ms';
   $('strict').value = settings.strict; $('strictV').textContent = settings.strict < 1.7 ? 'stricte' : settings.strict > 2.4 ? 'souple' : 'normale';
-  $('showSkel').checked = settings.showSkel; $('leftHanded').checked = settings.leftHanded; $('useBase').checked = settings.useBase;
+  $('showSkel').checked = settings.showSkel; $('diag').checked = !!settings.diag; $('leftHanded').checked = settings.leftHanded; $('useBase').checked = settings.useBase;
   $('baseInfo').textContent = base ? `(${base.size} signes, ${base.language})` : '(pas encore installé)'; $('useBase').disabled = !base; $('vibrate').checked = settings.vibrate;
   [...$('presets').children].forEach((b, i) => b.classList.toggle('on', PRESETS[i].p === +settings.pitch && PRESETS[i].r === +settings.rate));
 }
@@ -560,6 +619,7 @@ $('baseList').onclick = e => {
   }
 };
 $('vibrate').onchange = e => { settings.vibrate = e.target.checked; saveSettings(); };
+$('diag').onchange = e => { settings.diag = e.target.checked; saveSettings(); };
 $('voiceSel').onchange = e => { settings.voiceURI = voices[+e.target.value]?.voiceURI || ''; saveSettings(); };
 $('testVoice').onclick = () => speak('Bonjour, je suis votre voix. Enchanté.', { interrupt: true });
 if (!navigator.vibrate) $('vibrate').closest('label').hidden = true; // iPhone

@@ -24,7 +24,7 @@ export async function loadBaseModel(url = 'models/base.json') {
   const mean = f32(meta.mean, meta.inDim), istd = f32(meta.std, meta.inDim).map(s => 1 / (s || 1));
   const labels = meta.labels; // [{gloss, text}]
   const hidden = new Set(JSON.parse(localStorage.getItem('sv_baseHidden') || '[]'));
-  const N = meta.N, DIM = meta.DIM;
+  const N = meta.N, DIM = meta.DIM, BG = labels.findIndex(l => l.gloss === '_FOND'); let lastBg = 0;
 
   // Convolution temporelle 1D (dilatée) + normalisation de groupe + ReLU (+ résidu)
   function conv(L, x, T) {
@@ -65,22 +65,26 @@ export async function loadBaseModel(url = 'models/base.json') {
       h = new Float32Array(L.out);
       for (let j = 0; j < L.out; j++) { let s = 0; const row = j * L.in; for (let i = 0; i < L.in; i++) s += L.W[row + i] * pooled[i]; h[j] = s * L.scale[j] + L.b[j]; }
     }
-    // softmax en masquant les signes que l'utilisateur a désactivés
-    let mx = -Infinity; for (let j = 0; j < h.length; j++) if (!hidden.has(labels[j].gloss) && h[j] > mx) mx = h[j];
-    let z = 0; for (let j = 0; j < h.length; j++) { h[j] = hidden.has(labels[j].gloss) ? 0 : Math.exp(h[j] - mx); z += h[j]; }
+    // softmax en masquant les signes que l'utilisateur a désactivés, et la classe « fond »
+    // (transition, rien à dire : apprise sur la signature continue) dont on garde la probabilité à part
+    const off = j => j === BG || hidden.has(labels[j].gloss);
+    let mx = -Infinity; for (let j = 0; j < h.length; j++) if (h[j] > mx) mx = h[j];
+    let zAll = 0; for (let j = 0; j < h.length; j++) zAll += Math.exp(h[j] - mx);
+    lastBg = BG >= 0 ? Math.exp(h[BG] - mx) / zAll : 0;
+    let z = 0; for (let j = 0; j < h.length; j++) { h[j] = off(j) ? 0 : Math.exp(h[j] - mx); z += h[j]; }
     for (let j = 0; j < h.length; j++) h[j] /= z;
     return h;
   }
 
   return {
-    name: meta.name, language: meta.language, size: labels.length, labels, hidden,
+    name: meta.name, language: meta.language, size: labels.length - (BG >= 0), labels: labels.filter((_, j) => j !== BG), hidden,
     predict(seq, { leftHanded = false } = {}) {
       const s = leftHanded ? seq.map(mirrorFrame) : seq;
       const p = forward(modelInput(s));
       let a = 0, b = -1;
       for (let j = 1; j < p.length; j++) { if (p[j] > p[a]) { b = a; a = j; } else if (b < 0 || p[j] > p[b]) b = j; }
       const top = [...p.keys()].sort((i, j) => p[j] - p[i]).slice(0, 5).map(i => ({ label: labels[i], p: p[i] }));
-      return { label: labels[a], p: p[a], p2: b >= 0 ? p[b] : 0, top };
+      return { label: labels[a], p: p[a], p2: b >= 0 ? p[b] : 0, top, pBg: lastBg };
     },
     probs: x => forward(x), // pour les tests
     setHidden(gloss, off) { off ? hidden.add(gloss) : hidden.delete(gloss); localStorage.setItem('sv_baseHidden', JSON.stringify([...hidden])); },

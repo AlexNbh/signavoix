@@ -4,6 +4,7 @@ import { FilesetResolver, HandLandmarker, PoseLandmarker, FaceLandmarker } from 
 import { DIM, FULL, N, FACE_ANCHORS, bodyFrame, assignHands, frameFeatures, faceExtra, isResting, motionOf, resample } from './features.js';
 import { loadBaseModel } from './model.js';
 import { loadSpeller } from './spell.js';
+import { rawFrame, resampleRaw, encodeRaw, sampleFromRaw } from './raw.js';
 import qrcode from './vendor/qrcode.mjs';
 
 const $ = id => document.getElementById(id);
@@ -22,10 +23,28 @@ const saveSettings = () => store.set('settings', settings);
 // vocab : [{id, text, samples:[Float32 frames as arrays], thr}]
 // Signes enregistrés dans un ancien format (avant l'ajout du visage, par ex.) : on garde la liste
 // des mots, seuls les exemples sont à refaire.
+// Depuis cette version, chaque exemple garde aussi ses points bruts (v.raw) : les caractéristiques
+// sont recalculées au chargement, donc une amélioration future ne fait plus rien perdre.
+function restore(v) {
+  const raw = v.raw || [], out = [], keep = [];
+  (v.samples || raw).forEach((x, i) => {
+    const smp = raw[i] ? sampleFromRaw(raw[i]) : x;
+    if (smp?.[0]?.length === FULL) { out.push(smp); keep.push(raw[i] || null); }
+  });
+  const lost = (v.samples || raw).length && !out.length;
+  v.samples = out; v.raw = keep; return lost;
+}
 let vocab = store.get('vocab', []);
-const toRelearn = vocab.filter(v => v.samples?.length && v.samples[0]?.[0]?.length !== FULL).map(v => v.text);
-for (const v of vocab) if (v.samples?.length && v.samples[0]?.[0]?.length !== FULL) v.samples = [];
-const saveVocab = () => store.set('vocab', vocab);
+const toRelearn = vocab.filter(restore).map(v => v.text);
+// on n'enregistre pas les caractéristiques quand les points bruts suffisent à les recalculer
+const saveVocab = () => store.set('vocab', vocab.map(v => ({ ...v, samples: v.samples.map((x, i) => v.raw?.[i] ? null : x) })));
+function addSample(entry, s) {
+  const r = s.every(f => f.raw) ? encodeRaw(resampleRaw(s.map(f => f.raw))) : null;
+  entry.raw ||= []; while (entry.raw.length < entry.samples.length) entry.raw.push(null);
+  entry.samples.push(r ? sampleFromRaw(r) : resample(s).map(f => Array.from(f, x => Math.round(x * 1000) / 1000)));
+  entry.raw.push(r);
+  if (entry.samples.length > 8) { entry.samples.shift(); entry.raw.shift(); }
+}
 
 /* ---------------- Voix (sort du haut-parleur du téléphone) ---------------- */
 const synth = window.speechSynthesis;
@@ -456,8 +475,7 @@ function showChoices(top, s) {
     const text = c[+b.dataset.i].label.text;
     let entry = vocab.find(v => v.text.toLowerCase() === text.toLowerCase());
     if (!entry) { entry = { id: Date.now().toString(36), text, samples: [] }; vocab.push(entry); }
-    entry.samples.push(resample(s).map(f => Array.from(f, x => Math.round(x * 1000) / 1000)));
-    if (entry.samples.length > 8) entry.samples.shift();
+    addSample(entry, s);
     saveVocab(); compile();
     accept(text);
   };
@@ -604,6 +622,7 @@ function process(res, t, src) {
   let feat = null;
   if (present) {
     feat = new Float32Array(FULL); feat.set(frameFeatures(slots, body, aspect));
+    feat.raw = rawFrame(slots, pose, face, aspect);
     feat.set(faceExtra(face, slots.map(L => L && !isResting(L, body) ? L : null), aspect), DIM);
   }
   if (spelling && speller) { spellFrame(slots, aspect, t); return; }
@@ -663,8 +682,7 @@ $('learnGo').onclick = () => {
 function trainSample(s) {
   window.__trainLog?.push(s.length); // tests
   const { entry } = training;
-  entry.samples.push(resample(s).map(f => Array.from(f, x => Math.round(x * 1000) / 1000)));
-  if (entry.samples.length > 8) entry.samples.shift();
+  addSample(entry, s);
   training.n++;
   [...$('dots').children].forEach((d, i) => d.classList.toggle('done', i < training.n));
   feedback();
@@ -711,9 +729,9 @@ $('importV').onchange = async e => {
   try {
     const data = JSON.parse(await e.target.files[0].text());
     for (const v of data.vocab || []) {
-      v.samples = (v.samples || []).filter(x => x?.[0]?.length === FULL); // ancien format : mot gardé, exemples à refaire
+      restore(v); // ancien format sans points bruts : mot gardé, exemples à refaire
       const ex = vocab.find(x => x.text.toLowerCase() === v.text.toLowerCase());
-      if (ex) ex.samples = ex.samples.concat(v.samples).slice(-8); else vocab.push(v);
+      if (ex) { restore(ex); ex.samples = ex.samples.concat(v.samples).slice(-8); ex.raw = ex.raw.concat(v.raw).slice(-8); } else vocab.push(v);
     }
     vocab.forEach(calibrate); saveVocab(); compile(); renderVocab(); renderSuggest();
     setStatus(`${data.vocab?.length || 0} signes importés`);
@@ -816,7 +834,7 @@ $('start').onclick = async () => {
   if (toRelearn.length) setTimeout(() => {
     $('btnLearn').click();
     $('recMsg').parentElement.hidden = false;
-    $('recMsg').textContent = `Mise à jour : l'app distingue maintenant finement bouche, menton et nez (ex. Bonjour / Merci). Refaites ces signes 3 fois (bouton « + exemple ») : ${toRelearn.join(', ')}`;
+    $('recMsg').textContent = `Mise à jour : refaites une dernière fois ces signes 3 fois — à partir de maintenant, ils seront gardés même après les mises à jour de l'app (bouton « + exemple ») : ${toRelearn.join(', ')}`;
     $('dots').hidden = true;
   }, 700);
   setStatus('En direct', 'live'); showGuess(null);

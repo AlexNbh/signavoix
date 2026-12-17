@@ -6,7 +6,8 @@
 // pas par rapport au cadre : le cadrage de la caméra ne change donc rien.
 
 export const KP = [4, 8, 12, 16, 20, 2, 5, 9, 13, 17, 6, 10];
-export const HAND_DIM = KP.length * 3 + 5;
+export const FACE_DIM = 8;
+export const HAND_DIM = KP.length * 3 + 5 + FACE_DIM;
 export const DIM = HAND_DIM * 2;
 export const N = 28; // longueur d'un geste après rééchantillonnage
 
@@ -19,7 +20,17 @@ export function bodyFrame(pose, hands, aspect) {
     // un buste tourné de trois quarts paraît plus étroit : la hauteur nez-épaules, elle, ne change pas
     const neck = Math.hypot(nose.x * aspect - ox, nose.y - oy);
     const s = Math.max(sw, neck * 1.6);
-    if (s > 0.02) return { ox, oy, s, nx: nose.x * aspect, ny: nose.y, real: true };
+    if (s > 0.02) {
+      // Repères du visage, fournis par le squelette (aucun calcul en plus) :
+      // 0 nez, 2/5 yeux, 7/8 oreilles, 9/10 coins de la bouche
+      const P = i => ({ x: pose[i].x * aspect, y: pose[i].y });
+      const eyeL = P(2), eyeR = P(5), mouth = { x: (P(9).x + P(10).x) / 2, y: (P(9).y + P(10).y) / 2 };
+      const face = {
+        cx: (eyeL.x + eyeR.x) / 2, cy: (eyeL.y + eyeR.y) / 2, fs: s * 0.45, // une « taille de visage » ≈ 0,45 largeur d'épaules
+        pts: [P(0), mouth, eyeL, eyeR, P(7), P(8)] // nez, bouche, yeux, oreilles
+      };
+      return { ox, oy, s, nx: nose.x * aspect, ny: nose.y, real: true, face };
+    }
   }
   const h = hands.find(Boolean);
   if (!h) return null;
@@ -75,6 +86,18 @@ export function frameFeatures(slots, body, aspect) {
     f[k] = (wx - body.ox) / body.s * 2.5; f[k + 1] = (w.y - body.oy) / body.s * 2.5;
     f[k + 2] = (wx - body.nx) / body.s * 2.5; f[k + 3] = (w.y - body.ny) / body.s * 2.5;
     f[k + 4] = 2; // main présente
+    // Emplacement par rapport au VISAGE (menton, bouche, joue, front, oreille…) : bout de l'index
+    // et centre de la paume, en « tailles de visage », + distance au repère du visage le plus proche.
+    const F = body.face; if (!F) continue;
+    const c = (v, m) => Math.max(-m, Math.min(m, v));
+    [L[8], L[9]].forEach((q, i) => {
+      const x = q.x * aspect, y = q.y, o = k + 5 + i * 4;
+      f[o] = c((x - F.cx) / F.fs, 4) * 1.5; f[o + 1] = c((y - F.cy) / F.fs, 4) * 1.5;
+      let dmin = Infinity, which = 0;
+      F.pts.forEach((p, j) => { const d = Math.hypot(x - p.x, y - p.y); if (d < dmin) { dmin = d; which = j; } });
+      f[o + 2] = Math.min(dmin / F.fs, 3) * 1.5;        // contact ou presque : valeur proche de 0
+      f[o + 3] = dmin / F.fs < 1 ? (which + 1) / 3 : 0;  // quel repère est touché (nez, bouche, œil, oreille)
+    });
   }
   return f;
 }
@@ -87,6 +110,9 @@ export function mirrorFrame(f) {
     for (let i = 0; i < HAND_DIM; i++) g[dst + i] = f[src + i];
     for (let j = 0; j < KP.length; j++) g[dst + j * 3] = -g[dst + j * 3];
     const k = dst + KP.length * 3; g[k] = -g[k]; g[k + 2] = -g[k + 2];
+    g[k + 5] = -g[k + 5]; g[k + 9] = -g[k + 9]; // x par rapport au visage
+    // œil/oreille gauche <-> droit : (3 <-> 4) et (5 <-> 6) dans le code du repère touché
+    for (const o of [k + 8, k + 12]) { const w = Math.round(g[o] * 3); g[o] = ({ 3: 4, 4: 3, 5: 6, 6: 5 }[w] ?? w) / 3; }
   }
   return g;
 }

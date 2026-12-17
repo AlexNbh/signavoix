@@ -19,7 +19,11 @@ const settings = Object.assign({
 }, store.get('settings', {}));
 const saveSettings = () => store.set('settings', settings);
 // vocab : [{id, text, samples:[Float32 frames as arrays], thr}]
-let vocab = store.get('vocab', []).filter(v => v.samples?.[0]?.[0]?.length === DIM); // ignore un ancien format
+// Signes enregistrés dans un ancien format (avant l'ajout du visage, par ex.) : on garde la liste
+// des mots, seuls les exemples sont à refaire.
+let vocab = store.get('vocab', []);
+const toRelearn = vocab.filter(v => v.samples?.length && v.samples[0]?.[0]?.length !== DIM).map(v => v.text);
+for (const v of vocab) if (v.samples?.length && v.samples[0]?.[0]?.length !== DIM) v.samples = [];
 const saveVocab = () => store.set('vocab', vocab);
 
 /* ---------------- Voix (sort du haut-parleur du téléphone) ---------------- */
@@ -249,7 +253,7 @@ function dtw(A, B, cutoff = Infinity, openBegin = true) {
 }
 const toF32 = s => s.map(f => Float32Array.from(f));
 let compiled = []; // vocab compilé en Float32Array
-function compile() { compiled = vocab.map(v => ({ v, S: v.samples.map(toF32) })); calibrateAll(); }
+function compile() { compiled = vocab.filter(v => v.samples.length).map(v => ({ v, S: v.samples.map(toF32) })); calibrateAll(); }
 
 // Seuils d'acceptation : on tient compte de la variabilité des exemples d'un signe (spread)
 // ET de la distance au signe connu le plus proche (nearest) : un signe très différent des autres
@@ -453,14 +457,14 @@ function process(res, t, src) {
     lastSeen[s] = t; const F = filters[s];
     return L.map((p, k) => ({ x: F[k * 3].f(p.x, t), y: F[k * 3 + 1].f(p.y, t), z: F[k * 3 + 2].f(p.z, t) }));
   });
-  draw(slots);
+  draw(slots, pose);
   const body = bodyFrame(pose, slots.filter(Boolean), aspect);
   const present = slots.some(L => L && !isResting(L, body));
   onFrame(present ? frameFeatures(slots, body, aspect) : null, present, t);
 }
 
 const BONES = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
-function draw(hands) {
+function draw(hands, pose) {
   const W = canvas.clientWidth, H = canvas.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
   if (canvas.width !== W * dpr) { canvas.width = W * dpr; canvas.height = H * dpr; }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
@@ -469,6 +473,10 @@ function draw(hands) {
   const vw = video.videoWidth || 640, vh = video.videoHeight || 480;
   const s = Math.max(W / vw, H / vh), ox = (W - vw * s) / 2, oy = (H - vh * s) / 2;
   const P = p => [ox + p.x * vw * s, oy + p.y * vh * s];
+  if (pose) { // repères du visage utilisés pour l'emplacement des mains
+    ctx.fillStyle = '#ffffffcc';
+    for (const i of [0, 2, 5, 7, 8, 9, 10]) { const [x, y] = P(pose[i]); ctx.beginPath(); ctx.arc(x, y, 4, 0, 7); ctx.fill(); }
+  }
   hands.forEach((L, side) => {
     if (!L) return;
     ctx.strokeStyle = side ? '#ffb547' : '#6fe0b5'; ctx.lineWidth = 4; ctx.lineCap = 'round';
@@ -494,7 +502,7 @@ $('learnGo').onclick = () => {
   if (!entry) { entry = { id: Date.now().toString(36), text, samples: [] }; vocab.push(entry); }
   training = { entry, n: 0 };
   seg.buf = []; seg.armed = true; seg.moved = false;
-  $('rec').hidden = false; $('learnGo').textContent = 'Arrêter';
+  $('rec').hidden = false; $('dots').hidden = false; $('learnGo').textContent = 'Arrêter';
   $('recMsg').textContent = `Faites le signe « ${text} »`;
   [...$('dots').children].forEach(d => d.classList.remove('done'));
   // la feuille devient transparente pour se voir signer
@@ -543,6 +551,7 @@ $('importV').onchange = async e => {
   try {
     const data = JSON.parse(await e.target.files[0].text());
     for (const v of data.vocab || []) {
+      v.samples = (v.samples || []).filter(x => x?.[0]?.length === DIM); // ancien format : mot gardé, exemples à refaire
       const ex = vocab.find(x => x.text.toLowerCase() === v.text.toLowerCase());
       if (ex) ex.samples = ex.samples.concat(v.samples).slice(-8); else vocab.push(v);
     }
@@ -644,6 +653,12 @@ $('start').onclick = async () => {
   }
   try { await modelReady; } catch { $('start').disabled = false; $('start').textContent = 'Réessayer'; return; }
   $('welcome').hidden = true; running = true; keepAwake();
+  if (toRelearn.length) setTimeout(() => {
+    $('btnLearn').click();
+    $('recMsg').parentElement.hidden = false;
+    $('recMsg').textContent = `Mise à jour : l'app tient maintenant compte du visage. Refaites ces signes 3 fois (bouton « + exemple ») : ${toRelearn.join(', ')}`;
+    $('dots').hidden = true;
+  }, 700);
   setStatus('En direct', 'live'); showGuess(null);
   schedule();
   if (!synth) setStatus('Pas de voix sur ce navigateur', 'bad');
@@ -672,5 +687,6 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 window.__sv = {
   classify, resample, dtw, onFrame, vocab: () => vocab, settings,
   // tests : traite une image fixe comme si elle venait de la caméra, à l'instant t (ms)
+  stop() { running = false; },
   frame(img, t) { const r = landmarker.detectForVideo(img, t); process(r, t, img); return (r.landmarks || []).length; }
 };

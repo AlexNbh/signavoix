@@ -19,7 +19,7 @@ button{background:var(--deep);color:var(--ink);border:0;font-weight:700;cursor:p
 .poster h2{font-size:clamp(26px,6vw,44px);line-height:1.05;margin:0 0 4%}
 .poster p{font-size:clamp(15px,2.8vw,21px);margin:0 0 5%;line-height:1.35}
 .qr{background:#fff;padding:4%;border-radius:16px;width:62%}
-.qr svg{display:block;width:100%;height:auto}
+.qr img{display:block;width:100%;height:auto;aspect-ratio:1;image-rendering:pixelated}
 .poster .lieu{color:var(--acc);font-weight:700;margin-top:5%}
 .poster .small{font-size:clamp(12px,2vw,15px);opacity:.8;margin-top:auto}
 .url{font-size:13px;word-break:break-all;color:#444}
@@ -41,6 +41,7 @@ button{background:var(--deep);color:var(--ink);border:0;font-weight:700;cursor:p
   <div><label for="base">Adresse de l'application</label><input id="base" type="url"></div>
   <p class="url">Lien du QR code : <span id="link"></span></p>
   <button id="print">Imprimer l'affiche</button>
+  <p>Affiche générale toute prête, en image : <a href="affiche-qr.png">affiche-qr.png</a></p>
 </div>
 <div class="poster" id="poster">
   <h2>Vous êtes sourd ou malentendant ?</h2>
@@ -57,8 +58,12 @@ function draw() {
   const u = new URL($('base').value || location.href);
   if ($('lieu').value) u.searchParams.set('lieu', $('lieu').value); else u.searchParams.delete('lieu');
   const link = u.href; $('link').textContent = link;
-  const q = qrcode(0, 'M'); q.addData(link); q.make();
-  $('qr').innerHTML = q.createSvgTag({ cellSize: 8, margin: 0, scalable: true });
+  try {
+    const q = qrcode(0, 'M'); q.addData(link); q.make();
+    // image classique (et non SVG) : s'affiche aussi sur les anciens Safari d'iPhone
+    const img = new Image(); img.alt = 'QR code vers ' + link; img.src = q.createDataURL(10, 0);
+    $('qr').replaceChildren(img);
+  } catch (e) { $('qr').textContent = 'QR code impossible à générer : ' + e.message; }
   $('lieuTxt').textContent = $('nom').value;
 }
 for (const id of ['lieu', 'nom', 'base']) $(id).addEventListener('input', draw);

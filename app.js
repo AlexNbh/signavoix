@@ -3,6 +3,7 @@
 import { FilesetResolver, HandLandmarker, PoseLandmarker } from './vendor/vision_bundle.mjs';
 import { DIM, N, bodyFrame, assignHands, frameFeatures, isResting, motionOf, resample } from './features.js';
 import { loadBaseModel } from './model.js';
+import qrcode from './vendor/qrcode.mjs';
 
 const $ = id => document.getElementById(id);
 const IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -589,6 +590,20 @@ $('start').onclick = async () => {
   if (!vocab.length && !base) setTimeout(() => $('btnLearn').click(), 600);
 };
 syncSettingsUI();
+
+/* ---------------- QR code du site (pour qu'une autre personne l'ouvre en scannant) ---------------- */
+const appLink = (() => { const u = new URL(location.href); u.hash = ''; for (const k of [...u.searchParams.keys()]) if (k !== 'lieu') u.searchParams.delete(k); return u.href; })();
+function drawQR(el) {
+  try {
+    const q = qrcode(0, 'M'); q.addData(appLink); q.make();
+    const img = new Image(); img.alt = 'QR code vers ' + appLink; img.src = q.createDataURL(10, 0); // image classique : fiable sur Safari
+    el.replaceChildren(img);
+  } catch (e) { el.textContent = appLink; }
+}
+drawQR($('qrHome')); drawQR($('qrBig'));
+const showQR = () => { openSheet(null); $('qrFull').hidden = false; };
+$('showQR').onclick = showQR; $('menuQR').onclick = showQR;
+$('qrClose').onclick = () => { $('qrFull').hidden = true; };
 
 // Hors-ligne après la première visite
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

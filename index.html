@@ -50,6 +50,10 @@
 
   <!-- Écran d'accueil -->
   <section id="welcome" class="screen">
+    <div class="share" id="shareHome">
+      <div class="qrbox" id="qrHome"></div>
+      <p><b>Scannez avec l'appareil photo de votre téléphone</b> pour ouvrir SignaVoix.</p>
+    </div>
     <div class="card">
       <h1>SignaVoix</h1>
       <p class="lead">Signez devant la caméra.<br>Votre téléphone parle pour vous.</p>
@@ -61,6 +65,16 @@
       <button id="start" class="primary">Activer la caméra et la voix</button>
       <p id="loadMsg" class="small"></p>
       <p class="small">Tout reste sur votre téléphone : aucune image n'est envoyée.</p>
+      <button id="showQR" class="ghost">Montrer le QR code de l'app</button>
+    </div>
+  </section>
+
+  <!-- Plein écran : QR code à faire scanner -->
+  <section id="qrFull" class="screen" hidden>
+    <div class="share big">
+      <div class="qrbox" id="qrBig"></div>
+      <p><b>Scannez ce code</b> avec l'appareil photo de votre téléphone pour ouvrir SignaVoix.</p>
+      <button id="qrClose" class="primary">Fermer</button>
     </div>
   </section>
 
@@ -138,6 +152,7 @@
       <label class="check"><input id="useBase" type="checkbox"> Utiliser le vocabulaire de base <span id="baseInfo" class="dim"></span></label>
       <label class="check"><input id="showSkel" type="checkbox"> Afficher le squelette des mains</label>
       <label class="check"><input id="vibrate" type="checkbox"> Vibrer quand un signe est reconnu</label>
+      <div class="row"><button id="menuQR">Montrer le QR code de l'app</button></div>
       <p class="small">Créez une affiche avec QR code pour un accueil, une pharmacie, un cabinet : <a href="qr.html">générateur de QR code</a>.</p>
       <div class="row"><button data-close>Fermer</button></div>
     </div>

@@ -406,7 +406,7 @@ function trimStill(buf, bt) { // retire l'immobilité finale pour comparer le ge
 function endSegment() {
   const dur = seg.bt.length ? seg.bt[seg.bt.length - 1] - seg.bt[0] : 0;
   const s = trimStill(seg.buf, seg.bt), path = seg.path || 0; seg.buf = []; seg.bt = []; seg.moved = false; seg.stillSince = 0; seg.path = 0;
-  if (s.length < 4 || dur < 140 || path < MOVE_ON * 6) return; // trop peu de déplacement : du bruit, pas un signe
+  if (s.length < 4 || dur < 140 || path < MOVE_ON * 6) { window.__segLog?.push({ rej: [s.length, dur | 0, +path.toFixed(3), +MOVE_ON.toFixed(3)] }); return; } // trop peu de déplacement : du bruit, pas un signe
   if (training) return trainSample(s);
   if (!knowsSomething()) { // rien à reconnaître : on le dit clairement au lieu de rester muet
     say('Je ne connais encore aucun signe : touchez « Apprendre un signe »', 90);

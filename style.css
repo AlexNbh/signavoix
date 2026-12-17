@@ -109,3 +109,8 @@ summary{min-height:48px;display:flex;align-items:center;font-weight:700;cursor:p
 #choices small{opacity:.75;font-size:13px;width:100%}
 #choices button{background:#ffb547;color:#111;border:0;border-radius:12px;padding:9px 14px;font-weight:700;font-size:16px}
 #choices button.no{background:#0007;color:#fff;font-weight:400}
+
+#spellBox{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 8px}
+#spellBox button{min-width:44px;height:48px;border:0;border-radius:10px;background:#fff;color:#111;font-size:24px;font-weight:800}
+#spellBox small{opacity:.75;font-size:13px;width:100%}
+#btnSpell.on{background:#ffb547;color:#111}

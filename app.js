@@ -3,6 +3,7 @@
 import { FilesetResolver, HandLandmarker, PoseLandmarker, FaceLandmarker } from './vendor/vision_bundle.mjs';
 import { DIM, FULL, N, FACE_ANCHORS, bodyFrame, assignHands, frameFeatures, faceExtra, isResting, motionOf, resample } from './features.js';
 import { loadBaseModel } from './model.js';
+import { loadSpeller } from './spell.js';
 import qrcode from './vendor/qrcode.mjs';
 
 const $ = id => document.getElementById(id);
@@ -145,7 +146,7 @@ $('hear').onclick = () => { finalTxt = ''; $('heard').innerHTML = '<i>J\'écoute
 
 /* ---------------- Caméra + détection des mains ---------------- */
 const video = $('cam'), canvas = $('overlay'), ctx = canvas.getContext('2d');
-let landmarker, poser, facer, base, stream, running = false;
+let landmarker, poser, facer, base, speller, spelling = false, stream, running = false;
 
 async function fetchWithProgress(url, onP) {
   const r = await fetch(url);
@@ -189,6 +190,8 @@ async function loadModel() {
     catch { facer = await FaceLandmarker.createFromOptions(fileset, fopts('CPU')); }
   } catch (e) { console.warn('Visage indisponible', e); }
   base = await loadBaseModel();
+  speller = await loadSpeller();
+  $('btnSpell').hidden = !speller;
   base?.applyNames();
   msg.textContent = '';
 }
@@ -461,6 +464,50 @@ function showChoices(top, s) {
   box.hidden = false; clearTimeout(choiceTimer); choiceTimer = setTimeout(hideChoices, 15000);
   return true;
 }
+/* ---------------- Épeler (alphabet LSF) ---------------- */
+let spellWord = [], spellLast = 0;
+function setSpelling(on) {
+  spelling = on; spellWord = []; speller?.reset(); renderSpell();
+  $('btnSpell').setAttribute('aria-pressed', on); $('btnSpell').classList.toggle('on', on);
+  seg.buf = []; seg.bt = []; seg.moved = false;
+  say(on ? 'Épelez lettre par lettre, puis baissez la main pour dire le mot' : '', on ? 150 : 0);
+}
+function spellFrame(slots, aspect, t) {
+  const dom = settings.leftHanded ? 1 : 0, hand = slots[dom] || slots[1 - dom];
+  const r = speller.update(hand, aspect, t, settings.leftHanded);
+  if (hand) spellLast = t;
+  if (r) { spellWord.push(r); renderSpell(); feedback(); }
+  // main baissée un instant : le mot est fini, on le dit
+  if (!hand && spellWord.length && t - spellLast > 900) {
+    const w = spellWord.map(x => x.letter).join('');
+    spellWord = []; renderSpell();
+    accept(w.length === 1 ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1));
+  }
+}
+function renderSpell() {
+  const box = $('spellBox');
+  box.hidden = !spelling;
+  box.innerHTML = spellWord.length
+    ? spellWord.map((x, i) => `<button data-i="${i}">${x.letter.toUpperCase()}</button>`).join('') + '<small>touchez une lettre pour la corriger</small>'
+    : '<small>ABC : faites une lettre et tenez-la un instant</small>';
+}
+// Corriger une lettre : les autres lettres probables, et la correction devient un exemple de SA main
+$('spellBox').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const i = +b.dataset.i, x = spellWord[i]; if (!x) return;
+  const alts = x.top.filter(l => l !== x.letter).slice(0, 3);
+  const box = $('choices');
+  box.innerHTML = `<small>Ce n'était pas « ${x.letter.toUpperCase()} » ?</small>` + alts.map(l => `<button data-l="${l}">${l.toUpperCase()}</button>`).join('') +
+    '<button data-l="del" class="no">Effacer</button>';
+  box.hidden = false; clearTimeout(choiceTimer); choiceTimer = setTimeout(hideChoices, 15000);
+  box.onclick = ev => {
+    const c = ev.target.closest('button'); if (!c) return; hideChoices();
+    if (c.dataset.l === 'del') spellWord.splice(i, 1);
+    else { speller.teach(c.dataset.l, x.x); x.letter = c.dataset.l; }
+    renderSpell();
+  };
+};
+$('btnSpell').onclick = () => setSpelling(!spelling);
 function hideChoices() { $('choices').hidden = true; clearTimeout(choiceTimer); }
 function knowsSomething() { return compiled.length > 0 || (base && settings.useBase); }
 function say(msg, frames) { $('guessTxt').textContent = msg; $('guessBar').style.width = '0'; seg.keepMsg = frames; }
@@ -559,6 +606,7 @@ function process(res, t, src) {
     feat = new Float32Array(FULL); feat.set(frameFeatures(slots, body, aspect));
     feat.set(faceExtra(face, slots.map(L => L && !isResting(L, body) ? L : null), aspect), DIM);
   }
+  if (spelling && speller) { spellFrame(slots, aspect, t); return; }
   onFrame(feat, present, t);
 }
 
@@ -797,7 +845,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 
 // Accès pour les tests
 window.__sv = {
-  classify, resample, dtw, onFrame, vocab: () => vocab, settings,
+  classify, resample, dtw, onFrame, vocab: () => vocab, settings, spellFrame: (s, a, t) => spellFrame(s, a, t), speller: () => speller,
   // tests : traite une image fixe comme si elle venait de la caméra, à l'instant t (ms)
   stop() { running = false; },
   frame(img, t) { const r = landmarker.detectForVideo(img, t); process(r, t, img); return (r.landmarks || []).length; }

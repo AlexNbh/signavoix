@@ -3,7 +3,8 @@
 Une personne sourde ou malentendante scanne un QR code, signe devant la caméra de son téléphone, et le téléphone parle à sa place. Fonctionne sur iPhone (Safari, iOS 16.4+) et Android (Chrome). Tout est calculé sur le téléphone : aucune image n'est envoyée.
 
 ## Ce que fait l'app
-- **Reconnaissance en direct**, de 25 à 30 images par seconde : détection des mains et du buste (MediaPipe), lissage, découpage automatique des signes (pause courte ou mains baissées).
+- **Reconnaissance en direct**, jusqu'à 60 images par seconde : mains, buste et visage détaillé (MediaPipe, 478 points + expressions), lissage, découpage automatique des signes (pause courte ou mains baissées).
+- **Épeler (bouton ABC)** : alphabet LSF lettre par lettre, le mot est dit quand la main se baisse ; une lettre corrigée devient un exemple de la main de la personne.
 - **Deux niveaux de vocabulaire** :
   1. *Signes personnels* : la personne apprend un signe en le faisant 3 fois. Ses signes passent en priorité.
   2. *Vocabulaire de base* pré-entraîné (`models/base.json` + `base.bin`), à désactiver ou renommer signe par signe.
@@ -31,4 +32,5 @@ Le script choisit tout seul des poids 8 bits ou 16 bits, selon ce qui préserve 
 ## Licences des composants
 - MediaPipe Tasks Vision et ses modèles (`vendor/`) : Google, licence Apache 2.0.
 - qrcode-generator (`vendor/qrcode.mjs`) : Kazuhiko Arase, licence MIT.
+- Modèle de l'alphabet LSF (`models/letters.json`, fonctions de calcul dans `spell.js`) : « Open LSF alphabet model » v0.1, Eliott Montagnon et Leonardo (CentraleSupélec), https://github.com/CodeEliott/lsf-alphabet, licence Apache 2.0.
 - Corpus LSFB (pour le vocabulaire de base) : Université de Namur, licence CC BY-NC-SA 4.0. Un modèle entraîné sur ce corpus ne peut pas être utilisé commercialement et se partage sous la même licence.

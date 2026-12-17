@@ -236,16 +236,35 @@ const faceF = []; for (let i = 0; i < FACE_ANCHORS.length * 2; i++) faceF.push(n
 const lastSeen = [0, 0];
 
 /* ---------------- Comparaison de gestes : DTW sur séquences rééchantillonnées ---------------- */
-function fd(a, b) { let s = 0; for (let k = 0; k < FULL; k++) { const d = a[k] - b[k]; s += d * d; } return Math.sqrt(s); }
-const BAND = 7, SKIP = 8; // SKIP : début du geste qu'on peut ignorer (transition depuis le signe précédent)
+// Poids par caractéristique, appris sur les signes de la personne : ce qui DISTINGUE ses signes
+// (ex. bouche ou menton) compte plus, ce qui est pareil partout (forme de main commune) compte moins.
+let FW = new Float32Array(FULL).fill(1);
+function fd(a, b) { let s = 0; for (let k = 0; k < FULL; k++) { const d = a[k] - b[k]; s += FW[k] * d * d; } return Math.sqrt(s); }
+function learnWeights() {
+  FW = new Float32Array(FULL).fill(1);
+  const cls = compiled.filter(c => c.S.length >= 2); if (cls.length < 2) return;
+  const W = new Float64Array(FULL), B = new Float64Array(FULL);
+  for (let t = 0; t < N; t++) {
+    const means = cls.map(c => { const m = new Float64Array(FULL); for (const S of c.S) for (let k = 0; k < FULL; k++) m[k] += S[t][k] / c.S.length; return m; });
+    cls.forEach((c, i) => { for (const S of c.S) for (let k = 0; k < FULL; k++) W[k] += (S[t][k] - means[i][k]) ** 2 / (c.S.length - 1) / cls.length / N; });
+    for (let k = 0; k < FULL; k++) { let mu = 0; for (const m of means) mu += m[k] / means.length; for (const m of means) B[k] += (m[k] - mu) ** 2 / means.length / N; }
+  }
+  let eps = 0; for (let k = 0; k < FULL; k++) eps += (W[k] + B[k]) / FULL; eps = eps * 0.1 + 1e-4;
+  let sum = 0;
+  for (let k = 0; k < FULL; k++) { FW[k] = Math.min(3, Math.max(0.4, Math.sqrt((B[k] + eps) / (W[k] + eps)))); sum += FW[k]; }
+  for (let k = 0; k < FULL; k++) FW[k] *= FULL / sum; // même échelle moyenne : les seuils restent valables
+}
+const BAND = 7, SKIP = 8, SKIP_COST = 0.35; // SKIP : début du geste qu'on peut ignorer (transition depuis le signe précédent)
 const D = new Float32Array((N + 1) * (N + 1)), PL = new Uint8Array((N + 1) * (N + 1));
 // DTW à début libre : le geste mesuré (A) peut commencer jusqu'à SKIP images « en retard » sur l'exemple (B).
 // Coût moyen par étape du chemin, pour comparer équitablement des alignements de longueurs différentes.
 function dtw(A, B, cutoff = Infinity, openBegin = true) {
   D.fill(Infinity); PL.fill(0);
   const W = N + 1;
-  for (let i = 0; i <= (openBegin ? SKIP : 0); i++) D[i * W] = 0; // le geste peut avoir un début en trop
-  if (openBegin) for (let j = 1; j <= SKIP; j++) D[j] = 0;       // ... ou un début manquant
+  // le geste peut avoir un début en trop (transition) ou manquant ; sauter coûte un peu, pour ne pas
+  // ignorer un début qui compte (la main posée sur la bouche ou le menton avant de partir)
+  D[0] = 0;
+  if (openBegin) for (let i = 1; i <= SKIP; i++) { D[i * W] = i * SKIP_COST; PL[i * W] = i; D[i] = i * SKIP_COST; PL[i] = i; }
   for (let i = 1; i <= N; i++) {
     let rowMin = Infinity;
     for (let j = Math.max(1, i - BAND - (openBegin ? SKIP : 0)); j <= Math.min(N, i + BAND + (openBegin ? SKIP : 0)); j++) {
@@ -263,7 +282,7 @@ function dtw(A, B, cutoff = Infinity, openBegin = true) {
 }
 const toF32 = s => s.map(f => Float32Array.from(f));
 let compiled = []; // vocab compilé en Float32Array
-function compile() { compiled = vocab.filter(v => v.samples.length).map(v => ({ v, S: v.samples.map(toF32) })); calibrateAll(); }
+function compile() { compiled = vocab.filter(v => v.samples.length).map(v => ({ v, S: v.samples.map(toF32) })); learnWeights(); calibrateAll(); }
 
 // Seuils d'acceptation : on tient compte de la variabilité des exemples d'un signe (spread)
 // ET de la distance au signe connu le plus proche (nearest) : un signe très différent des autres
@@ -272,8 +291,9 @@ function calibrateAll() {
   for (const a of compiled) {
     let s = 0, n = 0, near = Infinity;
     for (let i = 0; i < a.S.length; i++) for (let j = i + 1; j < a.S.length; j++) { s += dtw(a.S[i], a.S[j], Infinity, false); n++; }
-    for (const b of compiled) if (b !== a) for (const x of a.S) for (const y of b.S) near = Math.min(near, dtw(x, y, Infinity, false));
-    a.v.spread = n ? s / n : 0.6; a.v.nearest = near;
+    let who = null;
+    for (const b of compiled) if (b !== a) for (const x of a.S) for (const y of b.S) { const d = dtw(x, y, Infinity, false); if (d < near) { near = d; who = b.v; } }
+    a.v.spread = n ? s / n : 0.6; a.v.nearest = near; a.v.nearestText = who?.text;
   }
 }
 function calibrate() {} // conservé pour compatibilité : le calibrage se fait dans compile()
@@ -487,7 +507,15 @@ function loop() {
 }
 const schedule = () => video.requestVideoFrameCallback ? video.requestVideoFrameCallback(loop) : requestAnimationFrame(loop);
 
-let pose = null, poseT = 0, frameNo = 0, face = null, faceT = 0, mesh = null;
+let pose = null, poseT = 0, frameNo = 0, face = null, faceT = 0, mesh = null, goodFace = null, goodT = 0, prevSlots = [null, null];
+// La main devant la bouche ou le menton cache justement les repères qui comptent : pendant ce
+// temps on garde le visage vu juste avant (il bouge peu), au lieu d'un maillage faussé par la main.
+function handOnFace(F, aspect) {
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (const p of F.pts) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
+  const m = F.w * 0.15;
+  return prevSlots.some(L => L && L.some(p => p.x * aspect > x0 - m && p.x * aspect < x1 + m && p.y > y0 - m && p.y < y1 + m));
+}
 function process(res, t, src) {
   const aspect = (src.videoWidth || src.width || 640) / (src.videoHeight || src.height || 480);
   // Mains à chaque image ; buste et visage en alternance (ils bougent moins vite que les doigts)
@@ -495,12 +523,14 @@ function process(res, t, src) {
   if (facer && (odd || !poser)) {
     try {
       const fr = facer.detectForVideo(src, t), M = fr.faceLandmarks?.[0];
-      if (M) {
+      const hold = goodFace && t - goodT < 2500 && handOnFace(goodFace, aspect);
+      if (hold) { face = goodFace; faceT = t; if (M) mesh = M; }
+      else if (M) {
         mesh = M; faceT = t;
         const pts = FACE_ANCHORS.map((k, i) => ({ x: faceF[i * 2].f(M[k].x * aspect, t), y: faceF[i * 2 + 1].f(M[k].y, t) }));
         const w = Math.hypot((M[454].x - M[234].x) * aspect, M[454].y - M[234].y);
         const blend = new Map((fr.faceBlendshapes?.[0]?.categories || []).map(c => [c.categoryName, c.score]));
-        face = { pts, w, blend };
+        face = goodFace = { pts, w, blend }; goodT = t;
       }
     } catch {}
   }
@@ -521,7 +551,7 @@ function process(res, t, src) {
     lastSeen[s] = t; const F = filters[s];
     return L.map((p, k) => ({ x: F[k * 3].f(p.x, t), y: F[k * 3 + 1].f(p.y, t), z: F[k * 3 + 2].f(p.z, t) }));
   });
-  draw(slots, pose);
+  draw(slots, pose); prevSlots = slots;
   const body = bodyFrame(pose, slots.filter(Boolean), aspect);
   const present = slots.some(L => L && !isResting(L, body));
   let feat = null;
@@ -590,7 +620,15 @@ function trainSample(s) {
   training.n++;
   [...$('dots').children].forEach((d, i) => d.classList.toggle('done', i < training.n));
   feedback();
-  if (training.n >= REPS) { stopTraining(); speak(entry.text); }
+  if (training.n >= REPS) {
+    stopTraining(); speak(entry.text);
+    // deux signes trop proches (ex. Bonjour / Merci) : on le dit, et on propose d'insister
+    const e = vocab.find(v => v === entry);
+    if (e && e.nearestText && e.nearest < Math.max(0.8, e.spread * 4) * 1.3) {
+      $('rec').hidden = false; $('dots').hidden = true;
+      $('recMsg').textContent = `« ${e.text} » ressemble beaucoup à « ${e.nearestText} ». Ajoutez 2 exemples de chacun (bouton « + exemple ») en marquant bien l'endroit de départ (bouche, menton…) : l'app apprendra ce qui les distingue.`;
+    }
+  }
   else $('recMsg').textContent = `Encore ${REPS - training.n} fois…`;
 }
 function stopTraining() {
@@ -730,7 +768,7 @@ $('start').onclick = async () => {
   if (toRelearn.length) setTimeout(() => {
     $('btnLearn').click();
     $('recMsg').parentElement.hidden = false;
-    $('recMsg').textContent = `Mise à jour : l'app tient maintenant compte du visage. Refaites ces signes 3 fois (bouton « + exemple ») : ${toRelearn.join(', ')}`;
+    $('recMsg').textContent = `Mise à jour : l'app distingue maintenant finement bouche, menton et nez (ex. Bonjour / Merci). Refaites ces signes 3 fois (bouton « + exemple ») : ${toRelearn.join(', ')}`;
     $('dots').hidden = true;
   }, 700);
   setStatus('En direct', 'live'); showGuess(null);

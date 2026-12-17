@@ -2,7 +2,7 @@
 // - Moteur de détection (vendor/) : ne change jamais -> servi depuis le cache, instantané.
 // - Tout le reste (pages, code, vocabulaire de base) : réseau d'abord pour recevoir les mises à jour,
 //   cache si pas de réseau.
-const V = 'signavoix-v3';
+const V = 'signavoix-v4';
 const CORE = ['./', 'index.html', 'style.css', 'app.js', 'features.js', 'model.js', 'qr.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png',
   'vendor/vision_bundle.mjs', 'vendor/qrcode.mjs', 'vendor/hand_landmarker.task', 'vendor/pose_landmarker_lite.task', 'vendor/face_landmarker.task',
   'vendor/wasm/vision_wasm_internal.js', 'vendor/wasm/vision_wasm_internal.wasm'];

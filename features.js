@@ -172,7 +172,12 @@ export const BLEND = [['browInnerUp'], ['browDownLeft', 'browDownRight'], ['brow
   ['eyeSquintLeft', 'eyeSquintRight'], ['eyeWideLeft', 'eyeWideRight'], ['jawOpen'], ['mouthPucker'],
   ['mouthFunnel'], ['cheekPuff'], ['mouthSmileLeft', 'mouthSmileRight'], ['mouthFrownLeft', 'mouthFrownRight'], ['mouthRollLower']];
 const HP = [8, 9, 4]; // bout de l'index, centre de la paume, bout du pouce
-export const EX_DIM = 2 * HP.length * FACE_ANCHORS.length + BLEND.length;
+// Bas du visage, très fin : bouche / menton / nez sont à quelques centimètres et distinguent
+// des signes proches (ex. main sur la bouche ou sur le menton). Repère propre au visage :
+// 0 = bouche, 1 = menton, axe nez→menton (suit l'inclinaison de la tête).
+const LP = [9, 8, 12]; // centre de la paume, bout de l'index, bout du majeur
+const LOW_DIM = LP.length * 2 + 3;
+export const EX_DIM = 2 * HP.length * FACE_ANCHORS.length + BLEND.length + 2 * LOW_DIM;
 export const FULL = DIM + EX_DIM;
 
 // face : { pts: [{x,y}] (FACE_ANCHORS, déjà en x*aspect), w: largeur du visage, blend: Map nom -> score } | null
@@ -195,5 +200,37 @@ export function faceExtra(face, slots, aspect, out = new Float32Array(EX_DIM)) {
     let v = 0; for (const n of names) v += face.blend?.get(n) || 0;
     out[o + i] = v / names.length * 1.5;
   });
+  const chin = face.pts[0], nose = face.pts[2], mouth = face.pts[3];
+  const ax = chin.x - nose.x, ay = chin.y - nose.y, al = Math.hypot(ax, ay) || 1e-3, ux = ax / al, uy = ay / al;
+  const mc = Math.max(1e-3, (chin.x - mouth.x) * ux + (chin.y - mouth.y) * uy); // bouche -> menton
+  const c = (v, m) => Math.max(-m, Math.min(m, v));
+  for (let s = 0; s < 2; s++) {
+    const L = slots[s]; if (!L) continue;
+    const b = o + BLEND.length + s * LOW_DIM;
+    LP.forEach((h, i) => {
+      const dx = L[h].x * aspect - mouth.x, dy = L[h].y - mouth.y;
+      const g = Math.max(0, 1 - Math.hypot(dx, dy) / (0.9 * face.w)); // ne compte que près du bas du visage
+      out[b + i * 2] = c((dx * ux + dy * uy) / mc, 3) * g * 1.5;      // hauteur : 0 bouche, 1 menton, <0 nez
+      out[b + i * 2 + 1] = c((dx * uy - dy * ux) / face.w, 2) * g * 1.5; // côté
+    });
+    // la main COUVRE-t-elle la bouche, le menton, le nez ?
+    const H = hull(L.map(p => ({ x: p.x * aspect, y: p.y })));
+    [mouth, chin, nose].forEach((q, i) => { out[b + LP.length * 2 + i] = inHull(H, q) ? 2 : 0; });
+  }
   return out;
+}
+function hull(P) { // enveloppe convexe (chaîne monotone)
+  const p = [...P].sort((a, b) => a.x - b.x || a.y - b.y), cr = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+  const lo = [], up = [];
+  for (const q of p) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+  for (let i = p.length - 1; i >= 0; i--) { const q = p[i]; while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
+  return lo.slice(0, -1).concat(up.slice(0, -1));
+}
+function inHull(H, q) {
+  if (H.length < 3) return false; let sg = 0;
+  for (let i = 0; i < H.length; i++) {
+    const a = H[i], b = H[(i + 1) % H.length], c = (b.x - a.x) * (q.y - a.y) - (b.y - a.y) * (q.x - a.x);
+    if (c !== 0) { if (sg && Math.sign(c) !== sg) return false; sg = Math.sign(c); }
+  }
+  return true;
 }

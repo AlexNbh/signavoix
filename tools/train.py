@@ -73,6 +73,9 @@ def train(mask, evaluate_mask=None):
 print(f'{C} signes, {tr.sum()} exemples d\'entraînement, {te.sum()} de test, séparation {split}')
 net, mean, std, (t1, t5), Xte = train(tr, te)
 with torch.no_grad(): ref_logits = net(Xte).numpy()
+if '_FOND' in labels:  # reconnaissance continue : fausses alertes et signes manqués
+    bg = labels.index('_FOND'); yt = y[te]; pr = ref_logits.argmax(1); isb = yt == bg
+    print(f"fond pris pour un signe : {(pr[isb] != bg).mean():.1%} | signes : justes {(pr[~isb] == yt[~isb]).mean():.1%}, pris pour du fond {(pr[~isb] == bg).mean():.1%}", flush=True)
 check_x = (Xte[:5].numpy().reshape(5, 2, DIM, N).transpose(0, 1, 3, 2).reshape(5, -1)) * std + mean
 with torch.no_grad(): check_p = torch.softmax(net(Xte[:5]), 1).numpy()
 if a.final:

@@ -87,3 +87,22 @@ Les points ne sont identiques que sur 272 images sur 712 : le moteur a changé. 
 **Pourquoi ce n'est pas en ligne** : dans le Chromium 158 de test, sans interface, appeler `available()` ou `start()` avec `processLocally` **fait planter la page**. La reconnaissance vocale classique, elle, ne plante pas. C'est sans doute lié à ce Chromium de test, mais je ne peux pas le vérifier sur un vrai téléphone. Or un plantage en pleine conversation serait pire que le gain.
 
 **À faire** : essayer cette branche sur un vrai Chrome Android. Si ça marche, la fusionner en gardant l'appel derrière un geste de l'utilisateur, jamais au chargement.
+
+## 18/12/2026, 16 h 52 UTC : batterie et chauffe pendant les silences
+
+**Cherché** : comment limiter la consommation d'un suivi des mains en continu dans un navigateur mobile. Une conversation, c'est beaucoup de moments où la personne écoute, les mains baissées.
+
+**Trouvé** :
+- Aucune mesure publiée sur la batterie pour MediaPipe dans le web.
+- MediaPipe ne relance déjà son détecteur de paume que lorsque le suivi est perdu ([Google Research](https://research.google/blog/on-device-real-time-hand-tracking-with-mediapipe/)). Le principe « ne calculer que quand c'est utile » est donc celui du modèle lui-même.
+- Le fil [AR Guitar](https://discuss.ai.google.dev/t/ar-guitar-mobile-phone-performance/191962) signale des téléphones qui ralentissent avec le suivi en continu.
+
+**Fait : mode veille (mis en ligne)**
+- Sans aucune main visible depuis 2 s, l'app analyse une image de caméra sur deux, saute le visage et suit le buste environ 4 fois par seconde, ce qui suffit au guide de cadrage.
+- Dès qu'une main apparaît, tout repart à pleine vitesse à l'image suivante.
+
+**Mesuré** :
+- Analyses par image de caméra sans mains : de 2 à **0,56**, soit **72 % de calcul en moins**, d'après `tests/veille.test.js`.
+- Reconnaissance inchangée : mêmes résultats avant et après sur les tests `signes`, `phrases`, `apprendre-en-utilisant`, `epeler`, `lettre-j-60ips` et `dictionnaire`. Les distances ne varient qu'au centième.
+- Toute la suite de tests passe.
+- Le gain réel en autonomie reste à confirmer sur un téléphone.

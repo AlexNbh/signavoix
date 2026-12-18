@@ -652,12 +652,21 @@ function feedback() {
 
 /* ---------------- Boucle principale (synchronisée sur les images de la caméra) ---------------- */
 let lastVT = -1, fpsN = 0, fpsT = 0;
+// Veille : sans aucune main visible depuis 2 s, on analyse une image sur deux et on saute le
+// visage (le buste reste suivi pour le guide de cadrage). Le téléphone chauffe moins et la batterie
+// tient plus longtemps pendant les silences d'une conversation ; dès qu'une main apparaît,
+// tout repart à pleine vitesse à l'image suivante.
+let handT = -1e9, skipOdd = false;
+const calls = { img: 0, h: 0, f: 0, p: 0 }; // compteurs (diagnostic et tests)
+const idle = now => now - handT > 2000;
 function loop() {
   if (!running) return;
   const now = performance.now();
   if (video.readyState >= 2 && video.currentTime !== lastVT && landmarker) {
-    lastVT = video.currentTime;
+    lastVT = video.currentTime; calls.img++;
+    if (idle(now) && (skipOdd = !skipOdd)) { schedule(); return; }
     let res;
+    calls.h++;
     try { res = landmarker.detectForVideo(video, now); } catch (e) { console.warn(e); }
     if (res) process(res, now, video);
     fpsN++; if (now - fpsT > 1000) { $('fps').dataset.f = fpsN + ' im/s'; if (!settings.diag) $('fps').textContent = fpsN + ' im/s'; fpsN = 0; fpsT = now; }
@@ -678,9 +687,10 @@ function handOnFace(F, aspect) {
 function process(res, t, src) {
   const aspect = (src.videoWidth || src.width || 640) / (src.videoHeight || src.height || 480);
   // Mains à chaque image ; buste et visage en alternance (ils bougent moins vite que les doigts)
-  const odd = (frameNo++ & 1) === 1;
-  if (facer && (odd || !poser)) {
+  const fn = frameNo++, odd = (fn & 1) === 1, sleepy = idle(t);
+  if (facer && (odd || !poser) && !sleepy) {
     try {
+      calls.f++;
       const fr = facer.detectForVideo(src, t), M = fr.faceLandmarks?.[0];
       const hold = goodFace && t - goodT < 2500 && handOnFace(goodFace, aspect);
       if (hold) { face = goodFace; faceT = t; if (M) mesh = M; }
@@ -694,8 +704,9 @@ function process(res, t, src) {
     } catch {}
   }
   if (t - faceT > 500) { face = null; mesh = null; }
-  if (poser && !odd) {
+  if (poser && !odd && (!sleepy || (fn & 7) === 0)) {
     try {
+      calls.p++;
       const pr = poser.detectForVideo(src, t);
       const P = pr.landmarks?.[0];
       if (P) { pose = P.map((p, k) => k > 16 ? p : { x: poseF[k * 2].f(p.x, t), y: poseF[k * 2 + 1].f(p.y, t), z: p.z }); poseT = t; }
@@ -703,6 +714,7 @@ function process(res, t, src) {
   }
   if (t - poseT > 1000) pose = null;
   const raw = res.landmarks || [];
+  if (raw.length) handT = t;
   const labels = raw.map((_, i) => (res.handedness || res.handednesses)?.[i]?.[0]?.categoryName);
   const slots = assignHands(pose, raw, labels, aspect).map((L, s) => {
     if (!L) return null;
@@ -1077,7 +1089,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 
 // Accès pour les tests
 window.__sv = {
-  framing,
+  framing, calls,
   classify, resample, dtw, onFrame, vocab: () => vocab, settings, spellFrame: (s, a, t) => spellFrame(s, a, t), speller: () => speller,
   // tests : traite une image fixe comme si elle venait de la caméra, à l'instant t (ms)
   stop() { running = false; },

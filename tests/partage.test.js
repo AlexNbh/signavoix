@@ -7,7 +7,7 @@ const signes = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/3signes
 (async () => {
   const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
   const run = async (ouvert) => {
-    const ctxb = await b.newContext({ viewport: { width: 390, height: 844 }, permissions: ['camera'], acceptDownloads: true });
+    const ctxb = await b.newContext({ viewport: { width: 390, height: 844 }, permissions: ['camera'], acceptDownloads: true, serviceWorkers: 'block' });
     const p = await ctxb.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
     const sent = [], rpc = [];
     await p.route('**/collecte.json', r => r.fulfill({ json: ouvert ? { ouvert: true, endpoint: 'https://exemple.test', cle: 'cle-publique', responsable: 'Association test', contact: 'contact@exemple.test', licence: 'CC BY 4.0' } : { ouvert: false } }));

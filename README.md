@@ -26,6 +26,8 @@ La caméra exige une adresse **https**. N'importe quel hébergement statique con
 Le script choisit tout seul des poids 8 bits ou 16 bits, selon ce qui préserve les décisions du modèle.
 
 ## Limites connues
+
+- Reconnaître directement les 1 093 signes du dictionnaire à partir d'une seule vidéo de référence a été mesuré (88 vidéos d'un signeur comparées aux vidéos d'un autre) : bon mot en 1re position 3 % du temps, dans les 10 premiers 26 % (méthodes testées : DTW sur les points, empreinte du réseau). Trop peu fiable pour parler à la place de quelqu'un : ce n'est pas activé. Le dictionnaire sert de référence visuelle, et la reconnaissance repose sur les signes appris par la personne elle-même.
 - Les expressions du visage, qui font partie de la grammaire de la LSF, ne sont pas encore prises en compte.
 - Les données d'entraînement publiques les plus proches viennent de la LSFB (Belgique francophone). Les signes qui diffèrent en LSF française se corrigent par l'apprentissage personnel.
 - Une seule langue de transcription vocale pour l'instant (fr-FR).

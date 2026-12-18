@@ -125,3 +125,30 @@ Les points ne sont identiques que sur 272 images sur 712 : le moteur a changé. 
 - après : elle reprend moins d'une seconde après la fin de la voix.
 
 Toute la suite de tests passe.
+
+## 18/12/2026, 18 h 52 UTC : conservation des signes appris sur le téléphone
+
+**Cherché** : quand un navigateur efface-t-il les données d'un site ? Quelle place laisse-t-il ?
+
+**Trouvé** :
+- Safari efface tout le stockage écrit par une page (localStorage, IndexedDB) si le site n'a pas été ouvert depuis **7 jours d'utilisation de Safari**. Une app **ajoutée à l'écran d'accueil** a son propre compteur, remis à zéro à chaque utilisation ([WebKit, politique de stockage](https://webkit.org/?p=14403), [forum Apple](https://developer.apple.com/forums/thread/710157)).
+- `navigator.storage.persist()` est accordé selon des critères propres à chaque navigateur, par exemple l'ajout à l'écran d'accueil. Rien n'est garanti.
+
+**Problème réel trouvé en mesurant** :
+- Un exemple de signe avec ses points bruts pèse environ 14 600 caractères. Un signe complet (8 exemples personnels et 5 appris en utilisant l'app) pèse environ 190 000 caractères.
+- localStorage plafonne à environ **5,2 millions de caractères** dans Chromium (mesuré). Cela fait environ 27 signes complets, ou 71 signes de 5 exemples. Safari a une limite comparable.
+- Au-delà, `store.set` échouait **sans aucun message** : les nouveaux signes disparaissaient au rechargement. L'apprentissage pendant l'utilisation remplit justement cette mémoire.
+
+**Fait (mis en ligne)** :
+- Les signes appris sont rangés dans **IndexedDB** (nouveau fichier `kv.js`), qui offre des centaines de Mo.
+- L'ancien vocabulaire est migré automatiquement depuis localStorage, puis effacé de localStorage.
+- Repli sur localStorage si IndexedDB ne marche pas, avec un délai de garde de 3 s.
+- Si la mémoire est pleine, un message le dit et propose d'exporter des signes.
+- `navigator.storage.persist()` est demandé au premier signe appris.
+
+**Mesuré** avec `tests/memoire.test.js` :
+- 60 signes de 5 exemples, soit 4,4 millions de caractères, sont tous retrouvés après rechargement ;
+- la migration depuis l'ancien format marche ;
+- toute la suite de tests passe.
+
+**Conseil à transmettre** : sur iPhone, **ajouter SignaVoix à l'écran d'accueil**. Sinon Safari peut effacer les signes appris après une semaine sans ouvrir l'app.

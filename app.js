@@ -5,6 +5,7 @@ import { DIM, FULL, N, FACE_ANCHORS, bodyFrame, assignHands, frameFeatures, face
 import { loadBaseModel } from './model.js';
 import { loadSpeller } from './spell.js';
 import { rawFrame, resampleRaw, encodeRaw, sampleFromRaw } from './raw.js';
+import { kvGet, kvSet, kvDel, writer } from './kv.js';
 import { loadDict } from './dict.js';
 import { loadWords } from './words.js';
 import { loadContext } from './ctx.js';
@@ -42,11 +43,30 @@ function restore(v) {
 // Remise à zéro demandée (décembre 2026) : on repart d'un vocabulaire vide, une seule fois.
 if (localStorage.getItem('sv_reset') !== '2') {
   ['sv_vocab', 'sv_letters'].forEach(k => localStorage.removeItem(k)); localStorage.setItem('sv_reset', '2');
+  await kvDel('vocab').catch(() => {});
 }
-let vocab = store.get('vocab', []);
+// Signes appris : IndexedDB (voir kv.js). Ancienne copie dans localStorage : migrée puis effacée.
+let vocab = [];
+try {
+  // délai de garde : certains Safari en navigation privée ne répondent jamais à indexedDB.open
+  vocab = (await Promise.race([kvGet('vocab'), new Promise((_, rej) => setTimeout(() => rej(new Error('IndexedDB muette')), 3000))])) ?? null;
+  if (vocab === null) {
+    vocab = store.get('vocab', []);
+    if (vocab.length) { await kvSet('vocab', vocab); localStorage.removeItem('sv_vocab'); }
+  }
+} catch { vocab = store.get('vocab', []); }
 const toRelearn = vocab.filter(restore).map(v => v.text);
 // on n'enregistre pas les caractéristiques quand les points bruts suffisent à les recalculer
-const saveVocab = () => store.set('vocab', vocab.map(v => ({ ...v, samples: v.samples.map((x, i) => v.raw?.[i] ? null : x) })));
+const vocabWriter = writer('vocab', (e, data) => {
+  // IndexedDB indisponible (navigation privée ancienne…) : localStorage, et on prévient si c'est plein
+  try { localStorage.setItem('sv_vocab', JSON.stringify(data)); }
+  catch { setStatus('Mémoire du téléphone pleine : ce signe n\'est pas enregistré. Exportez puis supprimez des signes.', 'bad'); }
+});
+const saveVocab = () => { askPersist(); return vocabWriter(vocab.map(v => ({ ...v, samples: v.samples.map((x, i) => v.raw?.[i] ? null : x) }))); };
+// Demande au navigateur de ne pas effacer les données de l'app quand il manque de place.
+// Safari efface les données d'un site non visité depuis 7 jours, sauf pour une app ajoutée à l'écran d'accueil.
+let persistAsked = false;
+function askPersist() { if (persistAsked || !vocab.length) return; persistAsked = true; navigator.storage?.persist?.().catch(() => {}); }
 // auto = exemple appris pendant l'utilisation (signe reconnu et gardé), pas enregistré exprès :
 // au plus 5 par signe, ils se renouvellent entre eux et ne remplacent jamais ceux de la personne (8 au plus).
 function addSample(entry, s, auto = false) {
@@ -1103,7 +1123,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 
 // Accès pour les tests
 window.__sv = {
-  framing, calls,
+  framing, calls, saveVocab, kvGet,
   classify, resample, dtw, onFrame, vocab: () => vocab, settings, spellFrame: (s, a, t) => spellFrame(s, a, t), speller: () => speller,
   // tests : traite une image fixe comme si elle venait de la caméra, à l'instant t (ms)
   stop() { running = false; },

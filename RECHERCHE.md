@@ -193,3 +193,23 @@ La seule protection valable dans les deux cas, c'est **l'export**.
 **Testé** avec `tests/taille-texte.test.js` (24 px par défaut, 44 px après réglage et après rechargement). Toute la suite de tests passe. C'est un confort d'accessibilité, sans précision à mesurer.
 
 **Pistes non faites** : surligner les mots-clés, qui faciliterait la lecture d'après Rochester ; régler le contraste et la couleur. À discuter avec l'utilisateur sourd.
+
+## 18/12/2026, 21 h 52 UTC : apprendre un signe à partir d'un seul exemple, et angles des doigts
+
+**Cherché** : les publications récentes sur la reconnaissance de signes isolés à partir d'un seul exemple, ou de quelques-uns (one-shot / few-shot), sur les points du squelette.
+
+**Trouvé** :
+- **Geometry-Aware Metric Learning for Cross-Lingual Few-Shot SLR on Static Hand Keypoints** ([arXiv 2603.09213](https://arxiv.org/html/2603.09213), mars 2026, CC BY-NC-ND 4.0). Décrire la main par des angles, qui ne changent pas si la main tourne ou change de taille, plutôt que par des coordonnées, transfère mieux d'un alphabet manuel à l'autre.
+- **Representing Signs as Signs: One-Shot ISLR** ([arXiv 2502.20171](https://arxiv.org/abs/2502.20171), Vandendriessche et al.). Les auteurs le présentent comme indépendant de la langue des signes et valable pour de grands vocabulaires. Le texte complet n'a pas pu être lu ici, car arxiv.org n'est pas accessible depuis cet environnement. À lire, en vérifiant la licence du code s'il est publié.
+- **Few-Shot Prototypical Networks for ASL** ([arXiv 2512.10562](https://arxiv.org/abs/2512.10562), décembre 2025). Environ 30 % de réussite sur un jeu de données jamais vu, sans réentraînement : du même ordre que notre essai d'empreintes.
+
+**Mesuré** : j'ai ajouté 38 angles de doigts (flexion des 3 articulations de chaque doigt et écartement entre doigts voisins, pour chaque main) aux caractéristiques de la comparaison DTW. Le test porte sur le banc d'essai du dictionnaire : 88 requêtes, chaque signe étant fait par une autre personne, parmi 1 085 mots.
+
+| Méthode | top-1 | top-5 | top-10 |
+|---|---|---|---|
+| DTW actuel (98) | 3 | 10 | 14 |
+| + angles ×2 | 6 | 11 | 15 |
+| + angles ×4 | 6 | 13 | 13 |
+| + angles ×8 | 5 | 13 | 15 |
+
+**Conclusion** : le gain va dans le bon sens mais reste **trop faible pour être significatif**. Passer de 3 à 6 réussites sur 88, c'est dans le bruit de la mesure. **Rien n'a été mis en ligne.** À retester sur ce qui compte vraiment, les signes appris par la personne elle-même, quand on aura de vraies séances de ton ami.

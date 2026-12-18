@@ -151,4 +151,26 @@ Toute la suite de tests passe.
 - la migration depuis l'ancien format marche ;
 - toute la suite de tests passe.
 
-**Conseil à transmettre** : sur iPhone, **ajouter SignaVoix à l'écran d'accueil**. Sinon Safari peut effacer les signes appris après une semaine sans ouvrir l'app.
+**Conseil à transmettre** (corrigé à 19 h 52, voir plus bas) : sur iPhone, ajouter SignaVoix à l'écran d'accueil protège les signes. Mais la transcription vocale n'y marche pas : il faut choisir.
+
+## 18/12/2026, 19 h 52 UTC : appli sur l'écran d'accueil d'un iPhone et transcription
+
+**Cherché** : la reconnaissance vocale du navigateur (`webkitSpeechRecognition`) marche-t-elle dans une app ajoutée à l'écran d'accueil d'un iPhone ? Il s'agit de vérifier le conseil donné à 18 h 52.
+
+**Trouvé** :
+- Non, toujours pas. Le bug WebKit [225298](https://bugs.webkit.org/show_bug.cgi?id=225298) est toujours ouvert : un ingénieur WebKit confirme que l'API n'est pas disponible dans ces apps.
+- Les tables de compatibilité la notent absente dans les apps de l'écran d'accueil ([forum Apple 748048](https://developer.apple.com/forums/thread/748048), [Firtman](https://firt.dev/ios-14.5/)).
+- Aucune source d'iOS 18 ou plus récente n'annonce de correction.
+
+**Conséquence** : sur iPhone, il faut choisir.
+- Depuis l'écran d'accueil, les signes sont protégés de l'effacement après 7 jours, mais le bouton « Écouter » ne marche pas.
+- Dans Safari, la transcription marche, mais Safari peut effacer les signes si l'app reste 7 jours sans être ouverte.
+
+La seule protection valable dans les deux cas, c'est **l'export**.
+
+**Fait (mis en ligne)** : un rappel de sauvegarde discret dans l'écran « Apprendre ».
+- Il indique la date de la dernière sauvegarde.
+- Il passe en orange à partir de 3 signes jamais exportés, ou si des signes ont changé depuis un export de plus de 7 jours. Sur iPhone, il précise le risque lié à Safari.
+- L'export enregistre la date. Un partage annulé ne compte pas comme une sauvegarde.
+
+**Testé** avec `tests/sauvegarde.test.js` (les 5 situations) ; toute la suite de tests passe. C'est une protection, pas un gain de reconnaissance : rien à mesurer côté précision.

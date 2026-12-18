@@ -971,7 +971,27 @@ function renderVocab() {
   $('vocabCount').textContent = vocab.length ? `(${vocab.length})` : '';
   $('vocab').innerHTML = vocab.length ? vocab.map(v => `<li data-id="${esc(v.id)}"><span>${esc(v.text)}</span><small>${v.samples.length} ex.</small><button data-a="more">+ exemple</button><button data-a="del" aria-label="Supprimer ${esc(v.text)}">Suppr.</button></li>`).join('')
     : '<li class="small">Aucun signe pour l\'instant. Commencez par « Bonjour » et « Merci ».</li>';
+  renderBackup();
 }
+// Sauvegarde : les signes appris n'existent que sur ce téléphone. Safari efface les données d'un
+// site non ouvert depuis 7 jours (sauf app sur l'écran d'accueil, où la transcription vocale ne
+// marche pas sur iPhone) : l'export est la seule vraie protection. On le rappelle sans insister.
+const DAY = 864e5;
+function backupState(now = Date.now()) {
+  const b = store.get('backup', null), n = vocab.reduce((a, v) => a + v.samples.length, 0);
+  const changed = !b || n !== b.n || vocab.length !== b.s;
+  const due = vocab.length >= 3 && changed && (!b || now - b.t > 7 * DAY);
+  return { b, n, due };
+}
+function renderBackup() {
+  const el = $('backupInfo'); if (!el) return;
+  const { b, due } = backupState();
+  const days = b ? Math.floor((Date.now() - b.t) / DAY) : null;
+  el.textContent = !vocab.length ? '' : (b ? `Dernière sauvegarde : ${days === 0 ? 'aujourd\'hui' : days === 1 ? 'hier' : `il y a ${days} jours`}.` : 'Jamais sauvegardés.')
+    + (due ? ' Exportez vos signes : ils ne sont gardés que sur ce téléphone' + (IS_IOS ? ', et Safari peut les effacer après 7 jours sans ouvrir l\'app.' : '.') : '');
+  el.classList.toggle('warn', due);
+}
+const markBackup = () => { store.set('backup', { t: Date.now(), n: vocab.reduce((a, v) => a + v.samples.length, 0), s: vocab.length }); renderBackup(); };
 $('vocab').onclick = e => {
   const a = e.target.dataset.a, id = e.target.closest('li')?.dataset.id; if (!a || !id) return;
   const v = vocab.find(x => x.id === id);
@@ -982,8 +1002,11 @@ $('vocab').onclick = e => {
 $('exportV').onclick = async () => {
   const blob = new Blob([JSON.stringify({ app: 'signavoix', v: 1, vocab })], { type: 'application/json' });
   const file = new File([blob], 'signavoix-vocabulaire.json', { type: 'application/json' });
-  if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Vocabulaire SignaVoix' }); return; } catch {} }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
+  if (navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: 'Vocabulaire SignaVoix' }); markBackup(); return; }
+    catch (e) { if (e?.name === 'AbortError') return; } // partage annulé : pas de sauvegarde
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); markBackup();
 };
 $('importV').onchange = async e => {
   try {
@@ -1123,7 +1146,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 
 // Accès pour les tests
 window.__sv = {
-  framing, calls, saveVocab, kvGet,
+  framing, calls, saveVocab, kvGet, backupState, renderVocab: () => renderVocab(),
   classify, resample, dtw, onFrame, vocab: () => vocab, settings, spellFrame: (s, a, t) => spellFrame(s, a, t), speller: () => speller,
   // tests : traite une image fixe comme si elle venait de la caméra, à l'instant t (ms)
   stop() { running = false; },

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SignaVoix — confidentialité</title>
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<style>
+  body{font-family:'Atkinson Hyperlegible',system-ui,sans-serif;max-width:720px;margin:0 auto;padding:24px 18px 60px;line-height:1.55;background:#0f2a2c;color:#eef}
+  h1{font-size:28px} h2{font-size:20px;margin-top:28px;color:#ffb547} a{color:#ffb547}
+  .todo{background:#ffb54722;border:1px solid #ffb547;padding:8px 12px;border-radius:10px}
+</style>
+</head>
+<body>
+<h1>Vos données et SignaVoix</h1>
+<p><a href="./">← Retour à l'app</a></p>
+
+<h2>L'app au quotidien : rien ne quitte votre téléphone</h2>
+<p>La caméra, la reconnaissance des signes, la voix, vos signes appris, vos mots et vos phrases restent <b>sur votre téléphone</b>. Aucune image n'est envoyée, il n'y a ni compte, ni publicité, ni statistiques de visite. Effacer les données du site dans votre navigateur efface tout.</p>
+<p>La transcription de la parole de votre interlocuteur (bouton « Écouter ») utilise le service de dictée de votre navigateur (Apple ou Google), selon leurs propres règles.</p>
+
+<h2>Partager ses signes pour la recherche (facultatif)</h2>
+<p id="etat"></p>
+<p><b>Ce qui est envoyé</b>, seulement si vous cochez les deux cases et appuyez sur « Envoyer » : le mot, les points de vos mains, de vos épaules et 12 repères du visage (des nombres, jamais d'image), si vous signez de la main gauche, la version de l'app et le jour, avec un identifiant tiré au hasard sur votre téléphone.</p>
+<p><b>But</b> : entraîner une reconnaissance automatique de la LSF française, et la partager pour la recherche et l'accessibilité. Les données pourront être publiées sous licence <span data-k="licence"></span>, sans l'identifiant ni la date.</p>
+<p><b>Base légale</b> : votre consentement explicite (article 9.2.a du RGPD : ces données peuvent révéler une surdité, ce sont des données de santé). Il faut avoir 18 ans ou plus.</p>
+<p><b>Responsable des données</b> : <span data-k="responsable"></span>. <b>Contact</b> : <span data-k="contact"></span>.</p>
+<p><b>Hébergement</b> : <span data-k="hebergement"></span>. <b>Durée de conservation</b> : <span data-k="conservation"></span>.</p>
+<p><b>Vos droits</b> : retirer votre accord et effacer tout ce que vous avez envoyé, à tout moment, avec le bouton « Retirer tout ce que j'ai envoyé » (Réglages → Aider la recherche) ; les données déjà utilisées pour un entraînement ou une publication sont retirées des versions suivantes. Vous pouvez aussi écrire au contact ci-dessus (accès, rectification, effacement), et déposer une réclamation auprès de la <a href="https://www.cnil.fr/fr/plaintes">CNIL</a>.</p>
+
+<script>
+fetch('collecte.json', { cache: 'no-store' }).then(r => r.json()).catch(() => ({})).then(c => {
+  const def = { licence: 'CC BY 4.0', responsable: '', contact: '', hebergement: 'Supabase, région de l\'Union européenne', conservation: '5 ans au plus, avec une revue chaque année' };
+  document.querySelectorAll('[data-k]').forEach(e => { const v = c[e.dataset.k] || def[e.dataset.k]; e.textContent = v || 'à préciser avant l\'ouverture'; });
+  const open = c.ouvert && c.endpoint && c.responsable && c.contact;
+  const s = document.getElementById('etat');
+  s.textContent = open ? 'La collecte est ouverte.' : 'La collecte n\'est pas encore ouverte : rien ne peut être envoyé pour l\'instant.';
+  if (!open) s.className = 'todo';
+});
+</script>
+</body>
+</html>

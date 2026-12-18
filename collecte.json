@@ -5,5 +5,7 @@
   "responsable": "",
   "contact": "",
   "licence": "CC BY 4.0",
-  "note": "Voir COLLECTE.md. Remplir endpoint (URL du projet Supabase), cle (clé publique « anon »), responsable (qui est responsable des données) et contact (adresse pour exercer ses droits), puis passer ouvert à true."
+  "note": "Voir COLLECTE.md. Remplir endpoint (URL du projet Supabase), cle (clé publique « anon »), responsable (qui est responsable des données) et contact (adresse pour exercer ses droits), puis passer ouvert à true.",
+  "hebergement": "Supabase, région de l'Union européenne",
+  "conservation": "5 ans au plus, avec une revue chaque année"
 }

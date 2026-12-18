@@ -45,6 +45,7 @@ Le script choisit tout seul des poids 8 bits ou 16 bits, selon ce qui préserve 
 - Code de SignaVoix : licence MIT (fichier `LICENSE`).
 - Liste de mots français du mode ABC (`models/mots_fr.txt`, outil `tools/mots_fr.py`) : FrequencyWords, Hermit Dave, https://github.com/hermitdave/FrequencyWords (fréquences OpenSubtitles 2018), contenu sous licence CC BY-SA 4.0.
 - MediaPipe Tasks Vision et ses modèles (`vendor/`) : Google, licence Apache 2.0.
+- Police Atkinson Hyperlegible (`vendor/fonts/`) : Braille Institute, licence SIL Open Font License 1.1, hébergée avec l'app (aucune requête vers Google).
 - qrcode-generator (`vendor/qrcode.mjs`) : Kazuhiko Arase, licence MIT.
 - Modèle de l'alphabet LSF (`models/letters.json`, fonctions de calcul dans `spell.js`) : « Open LSF alphabet model » v0.1, Eliott Montagnon et Leonardo (CentraleSupélec), https://github.com/CodeEliott/lsf-alphabet, licence Apache 2.0.
 - Vidéos du dictionnaire (`videos/`, liste `models/lsf_fr_mots.json`) : jeu de données LSF_data (Hugging Face « Langue-des-signes-francaise/LSF_data », origine Laura Jauvert, LSF @ Éducation nationale, Elix — Signes de sens), licence MIT, réencodées en H.264 320 px ; liste des mots reprise du projet https://github.com/adja2023/French-Sign-Language. Outils : `tools/fr_lexique.mjs`, `tools/fr_dict.mjs`.

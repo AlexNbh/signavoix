@@ -174,3 +174,22 @@ La seule protection valable dans les deux cas, c'est **l'export**.
 - L'export enregistre la date. Un partage annulé ne compte pas comme une sauvegarde.
 
 **Testé** avec `tests/sauvegarde.test.js` (les 5 situations) ; toute la suite de tests passe. C'est une protection, pas un gain de reconnaissance : rien à mesurer côté précision.
+
+## 18/12/2026, 20 h 52 UTC : lisibilité de la transcription pour les personnes sourdes
+
+**Cherché** : les recommandations de la recherche sur l'affichage des sous-titres et des transcriptions en direct pour les personnes sourdes et malentendantes (taille, couleur, personnalisation).
+
+**Trouvé** :
+- Les lecteurs sont sensibles aux réglages d'affichage : vitesse, taille de police, décorations ([Rochester, lisibilité des sous-titres](https://www.cs.rochester.edu/hci/pubs/pdfs/caption_readability.pdf)).
+- La personnalisation des sous-titres (taille, couleur, position) est un besoin reconnu ([Jain et al., ASSETS 2018](https://soundability.eecs.umich.edu/img/portfolio/Jain_DHHMobileContexts_ASSETS18.pdf)).
+- Sur la couleur et le poids de la police, l'étude Caption Royale ([arXiv 2404.10153](https://www.arxiv.org/pdf/2404.10153)) apporte des résultats.
+- Les applis du commerce mettent en avant « un texte aussi grand que vous voulez » ([Live Captions +](https://apps.apple.com/us/app/live-captions/id6449623259)).
+- Aucune valeur chiffrée universelle : c'est la personne qui doit pouvoir choisir.
+
+**Intérêt** : le texte de l'interlocuteur était fixé à 24 px. C'est trop petit pour une personne qui voit mal, ou si le téléphone est posé sur une table, et c'est inutilement grand pour d'autres.
+
+**Fait (mis en ligne)** : un réglage « Taille du texte de l'interlocuteur », de 18 à 56 px, dans les réglages de la voix. Il est gardé après rechargement.
+
+**Testé** avec `tests/taille-texte.test.js` (24 px par défaut, 44 px après réglage et après rechargement). Toute la suite de tests passe. C'est un confort d'accessibilité, sans précision à mesurer.
+
+**Pistes non faites** : surligner les mots-clés, qui faciliterait la lecture d'après Rochester ; régler le contraste et la couleur. À discuter avec l'utilisateur sourd.

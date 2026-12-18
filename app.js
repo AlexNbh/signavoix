@@ -23,7 +23,7 @@ const store = {
   set(k, v) { try { localStorage.setItem('sv_' + k, JSON.stringify(v)); } catch {} }
 };
 const settings = Object.assign({
-  voiceURI: '', pitch: 1, rate: 1.05, mode: 'word', hold: 350, strict: 2, showSkel: true, vibrate: true, facing: 'user', leftHanded: false, useBase: true
+  voiceURI: '', pitch: 1, rate: 1.05, mode: 'word', hold: 350, strict: 2, showSkel: true, vibrate: true, facing: 'user', leftHanded: false, useBase: true, textSize: 24
 }, store.get('settings', {}));
 const saveSettings = () => store.set('settings', settings);
 // vocab : [{id, text, samples:[Float32 frames as arrays], thr}]
@@ -1058,13 +1058,15 @@ $('flipCam').onclick = async () => { settings.facing = settings.facing === 'user
 function syncSettingsUI() {
   $('pitch').value = settings.pitch; $('pitchV').textContent = (+settings.pitch).toFixed(2);
   $('rate').value = settings.rate; $('rateV').textContent = (+settings.rate).toFixed(2);
+  $('textSize').value = settings.textSize; $('textSizeV').textContent = settings.textSize + ' px';
+  document.documentElement.style.setProperty('--heard', settings.textSize + 'px');
   $('mode').value = settings.mode; $('hold').value = settings.hold; $('holdV').textContent = settings.hold + ' ms';
   $('strict').value = settings.strict; $('strictV').textContent = settings.strict < 1.7 ? 'stricte' : settings.strict > 2.4 ? 'souple' : 'normale';
   $('showSkel').checked = settings.showSkel; $('diag').checked = !!settings.diag; $('leftHanded').checked = settings.leftHanded; $('useBase').checked = settings.useBase;
   $('baseInfo').textContent = base ? `(${base.size} signes, ${base.language})` : '(pas encore installé)'; $('useBase').disabled = !base; $('vibrate').checked = settings.vibrate;
   [...$('presets').children].forEach((b, i) => b.classList.toggle('on', PRESETS[i].p === +settings.pitch && PRESETS[i].r === +settings.rate));
 }
-for (const id of ['pitch', 'rate', 'hold', 'strict']) $(id).oninput = e => { settings[id] = +e.target.value; syncSettingsUI(); saveSettings(); };
+for (const id of ['pitch', 'rate', 'hold', 'strict', 'textSize']) $(id).oninput = e => { settings[id] = +e.target.value; syncSettingsUI(); saveSettings(); };
 $('mode').onchange = e => { settings.mode = e.target.value; saveSettings(); };
 $('showSkel').onchange = e => { settings.showSkel = e.target.checked; saveSettings(); };
 $('leftHanded').onchange = e => { settings.leftHanded = e.target.checked; saveSettings(); };

@@ -6,6 +6,11 @@ Une personne sourde ou malentendante scanne un QR code, signe devant la caméra 
 - **Reconnaissance en direct**, jusqu'à 60 images par seconde : mains, buste et visage détaillé (MediaPipe, 478 points + expressions), lissage, découpage automatique des signes (pause courte ou mains baissées).
 - **Dictionnaire LSF française en vidéo** (1 093 signes) : le signe de référence s'affiche quand on apprend un mot ; en mode « Écouter », les mots entendus deviennent touchables et montrent leur signe.
 - **Épeler (bouton ABC)** : alphabet LSF lettre par lettre, le mot est dit quand la main se baisse ; une lettre corrigée devient un exemple de la main de la personne.
+  - **Le mot voulu est retrouvé malgré les erreurs** (« IZA » → « IA », « bonjur » → « bonjour ») : lettre de passage, lettre confondue, lettre doublée manquée, deux lettres inversées. Les autres lectures, et les lettres brutes, restent à un toucher.
+  - **Complétion** : dès 2 lettres, les mots probables s'affichent (« BONJ » → « Bonjour ») ; un toucher les dit.
+  - Les prénoms, sigles et mots choisis par la personne sont retenus et passent ensuite en priorité.
+- **L'app apprend en servant** : un signe reconnu que la personne n'efface pas devient un exemple de plus (5 au plus par signe, jamais à la place de ses propres exemples, seulement s'il est net et apporte du neuf) ; effacé aussitôt, il n'est pas appris.
+- **Mot suivant** : l'app retient les enchaînements de la personne et propose le mot qui suit d'habitude (« Je » → « voudrais »), et s'en sert pour départager deux signes proches.
 - **Deux niveaux de vocabulaire** :
   1. *Signes personnels* : la personne apprend un signe en le faisant 3 fois. Ses signes passent en priorité.
   2. *Vocabulaire de base* pré-entraîné (`models/base.json` + `base.bin`), à désactiver ou renommer signe par signe.
@@ -32,7 +37,12 @@ Le script choisit tout seul des poids 8 bits ou 16 bits, selon ce qui préserve 
 - Les données d'entraînement publiques les plus proches viennent de la LSFB (Belgique francophone). Les signes qui diffèrent en LSF française se corrigent par l'apprentissage personnel.
 - Une seule langue de transcription vocale pour l'instant (fr-FR).
 
+## Tests et contribution
+`tests/run.sh` lance tous les tests ; voir [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Licences des composants
+- Code de SignaVoix : licence MIT (fichier `LICENSE`).
+- Liste de mots français du mode ABC (`models/mots_fr.txt`, outil `tools/mots_fr.py`) : FrequencyWords, Hermit Dave, https://github.com/hermitdave/FrequencyWords (fréquences OpenSubtitles 2018), contenu sous licence CC BY-SA 4.0.
 - MediaPipe Tasks Vision et ses modèles (`vendor/`) : Google, licence Apache 2.0.
 - qrcode-generator (`vendor/qrcode.mjs`) : Kazuhiko Arase, licence MIT.
 - Modèle de l'alphabet LSF (`models/letters.json`, fonctions de calcul dans `spell.js`) : « Open LSF alphabet model » v0.1, Eliott Montagnon et Leonardo (CentraleSupélec), https://github.com/CodeEliott/lsf-alphabet, licence Apache 2.0.

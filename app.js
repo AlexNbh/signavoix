@@ -7,6 +7,8 @@ import { loadSpeller } from './spell.js';
 import { rawFrame, resampleRaw, encodeRaw, sampleFromRaw } from './raw.js';
 import { loadDict } from './dict.js';
 import { loadWords } from './words.js';
+import { loadContext } from './ctx.js';
+const usage = loadContext(); // enchaînements de mots de la personne
 import qrcode from './vendor/qrcode.mjs';
 
 const $ = id => document.getElementById(id);
@@ -28,13 +30,13 @@ const saveSettings = () => store.set('settings', settings);
 // Depuis cette version, chaque exemple garde aussi ses points bruts (v.raw) : les caractéristiques
 // sont recalculées au chargement, donc une amélioration future ne fait plus rien perdre.
 function restore(v) {
-  const raw = v.raw || [], out = [], keep = [];
+  const raw = v.raw || [], auto = v.auto || [], out = [], keep = [], kAuto = [];
   (v.samples || raw).forEach((x, i) => {
     const smp = raw[i] ? sampleFromRaw(raw[i]) : x;
-    if (smp?.[0]?.length === FULL) { out.push(smp); keep.push(raw[i] || null); }
+    if (smp?.[0]?.length === FULL) { out.push(smp); keep.push(raw[i] || null); kAuto.push(!!auto[i]); }
   });
   const lost = (v.samples || raw).length && !out.length;
-  v.samples = out; v.raw = keep; return lost;
+  v.samples = out; v.raw = keep; v.auto = kAuto; return lost;
 }
 // Remise à zéro demandée (décembre 2026) : on repart d'un vocabulaire vide, une seule fois.
 if (localStorage.getItem('sv_reset') !== '2') {
@@ -44,12 +46,17 @@ let vocab = store.get('vocab', []);
 const toRelearn = vocab.filter(restore).map(v => v.text);
 // on n'enregistre pas les caractéristiques quand les points bruts suffisent à les recalculer
 const saveVocab = () => store.set('vocab', vocab.map(v => ({ ...v, samples: v.samples.map((x, i) => v.raw?.[i] ? null : x) })));
-function addSample(entry, s) {
+// auto = exemple appris pendant l'utilisation (signe reconnu et gardé), pas enregistré exprès :
+// au plus 5 par signe, ils se renouvellent entre eux et ne remplacent jamais ceux de la personne (8 au plus).
+function addSample(entry, s, auto = false) {
   const r = s.every(f => f.raw) ? encodeRaw(resampleRaw(s.map(f => f.raw))) : null;
   entry.raw ||= []; while (entry.raw.length < entry.samples.length) entry.raw.push(null);
+  entry.auto ||= []; while (entry.auto.length < entry.samples.length) entry.auto.push(false);
   entry.samples.push(r ? sampleFromRaw(r) : resample(s).map(f => Array.from(f, x => Math.round(x * 1000) / 1000)));
-  entry.raw.push(r);
-  if (entry.samples.length > 8) { entry.samples.shift(); entry.raw.shift(); }
+  entry.raw.push(r); entry.auto.push(auto);
+  const drop = i => { entry.samples.splice(i, 1); entry.raw.splice(i, 1); entry.auto.splice(i, 1); };
+  if (entry.auto.filter(Boolean).length > 5) drop(entry.auto.indexOf(true));
+  if (entry.auto.filter(x => !x).length > 8) drop(entry.auto.indexOf(false));
 }
 
 /* ---------------- Voix (sort du haut-parleur du téléphone) ---------------- */
@@ -348,6 +355,9 @@ function classifyPersonal(seq) {
       if (d < (best.get(v.id)?.d ?? Infinity)) best.set(v.id, { v, d });
     }
   }
+  // contexte : un signe que la personne enchaîne souvent après le mot d'avant est un peu favorisé (au plus 18 %)
+  const prev = phraseDone ? null : phraseWords[phraseWords.length - 1];
+  for (const x of best.values()) x.d *= 1 - 0.06 * Math.min(3, Math.log1p(usage.count(prev, x.v.text)));
   const ranked = [...best.values()].sort((a, b) => a.d - b.d);
   if (!ranked.length || !isFinite(ranked[0].d)) return null;
   const top = ranked[0], v = top.v, k = settings.strict / 2; // exigence : 0,6 (stricte) à 1,5 (souple)
@@ -474,10 +484,42 @@ function endSegment() {
   const r = classify(s);
   window.__segLog?.push({ n: s.length, text: r?.v?.text, ok: r?.ok, d: r?.d, thr: r?.thr, conf: r?.conf, top: r?.top?.map(c => [c.label.text, +c.p.toFixed(3)]) }); // tests
   showGuess(null);
-  if (r?.ok) { hideChoices(); accept(r.v.text); }
+  if (r?.ok) { hideChoices(); accept(r.v.text); learnLater(r, s); }
   else if (r?.top && showChoices(r.top, s)) say('Pas sûr : touchez le bon mot', 120);
   else say('Signe non reconnu : refaites-le plus nettement, ou apprenez-le', 60);
 }
+// Apprendre en utilisant : un signe personnel reconnu, que la personne n'efface pas (⌫) dans les 4 s,
+// devient un exemple de plus — l'app suit l'évolution de sa façon de signer (vitesse, cadrage, fatigue).
+// Seulement s'il est reconnu avec assurance, et s'il apporte du neuf (pas une copie d'un exemple existant).
+// Effacé aussitôt : c'était une erreur ; si un exemple appris tout seul en est la cause, il est retiré.
+let pending = null;
+function learnLater(r, s) {
+  confirmPending(); if (r.src !== 'perso') return;
+  pending = { r, s, n: phraseWords.length, timer: setTimeout(confirmPending, 4000) };
+}
+function confirmPending() {
+  const p = pending; pending = null; if (!p) return; clearTimeout(p.timer);
+  const { r, s } = p, v = r.v;
+  if (!vocab.includes(v) || r.d > r.thr * 0.85 || r.d < Math.max(0.05, (v.spread || 0.3) * 0.6)) return;
+  // en signant à la suite, le geste capté contient souvent la fin du signe d'avant : la comparaison en
+  // direct l'ignore (début libre), mais un exemple doit être propre du début à la fin. On compare donc sans
+  // ce début libre : il doit rester aussi proche que les exemples entre eux.
+  const A = resample(s), c = compiled.find(x => x.v === v); if (!c) return;
+  const whole = Math.min(...c.S.map(S => dtw(A, S, Infinity, false)));
+  if (whole > Math.max(r.d * 1.25, (v.spread || 0.3) * 2.5)) { window.__autoLog?.push('~' + v.text); return; }
+  addSample(v, s, true); saveVocab(); compile();
+  window.__autoLog?.push(v.text); // tests
+}
+function rejectPending() {
+  const p = pending; pending = null; if (!p) return false; clearTimeout(p.timer);
+  const v = p.r.v, A = resample(p.s);
+  // l'exemple appris tout seul le plus proche de ce geste raté : c'est lui qui a trompé l'app
+  let worst = -1, wd = Infinity;
+  (v.auto || []).forEach((au, i) => { if (!au) return; const d = dtw(A, v.samples[i]); if (d < wd) { wd = d; worst = i; } });
+  if (worst >= 0 && wd <= p.r.d * 1.05) { v.samples.splice(worst, 1); v.raw.splice(worst, 1); v.auto.splice(worst, 1); saveVocab(); compile(); window.__autoLog?.push('-' + v.text); }
+  return true;
+}
+
 // Signe incertain : on propose les mots les plus probables. Un toucher le fait dire,
 // ET garde ce geste comme exemple personnel : l'app apprend la façon de signer de la personne.
 let choiceTimer = 0;
@@ -579,15 +621,24 @@ let phraseDone = false;
 function accept(text) {
   feedback();
   if (phraseDone) { phraseWords = []; phraseDone = false; } // nouvelle phrase
+  usage.add(phraseWords[phraseWords.length - 1] || null, text);
   if (settings.mode === 'word') { speak(text); phraseWords.push(text); renderPhrase(); }
   else { phraseWords.push(text); renderPhrase(); $('said').textContent = phraseWords.join(' '); }
 }
 function endPhrase() {
   if (settings.mode === 'phrase' && phraseWords.length) speak(phraseWords.join(' '));
   // la phrase reste affichée (lisible par l'interlocuteur) jusqu'au prochain signe
-  if (phraseWords.length) phraseDone = true;
+  if (phraseWords.length) { phraseDone = true; renderNext(); }
 }
-function renderPhrase() { $('phrase').innerHTML = phraseWords.slice(-8).map(w => `<span>${esc(w)}</span>`).join(''); }
+function renderPhrase() { $('phrase').innerHTML = phraseWords.slice(-8).map(w => `<span>${esc(w)}</span>`).join(''); renderNext(); }
+// Mots qui suivent souvent, d'après les phrases de la personne : un toucher les dit
+function renderNext() {
+  const prev = phraseDone ? null : phraseWords[phraseWords.length - 1] || null;
+  const L = spelling ? [] : usage.next(prev, 3).filter(w => w.toLowerCase() !== String(prev).toLowerCase());
+  $('next').innerHTML = L.length ? '<small>Ensuite ?</small>' + L.map(w => `<button>${esc(cap(w))}</button>`).join('') : '';
+  $('next').hidden = !L.length;
+}
+$('next').onclick = e => { if (e.target.tagName === 'BUTTON') { pending && confirmPending(); accept(e.target.textContent); } };
 function showGuess(r) {
   if (!r || !r.v) { $('guessTxt').textContent = knowsSomething() ? '' : 'Aucun signe connu : touchez « Apprendre un signe »'; $('guessBar').style.width = '0'; return; }
   $('guessTxt').textContent = (r.ok ? '' : '… ') + r.v.text;
@@ -863,7 +914,7 @@ document.querySelectorAll('.sheet').forEach(s => s.addEventListener('click', e =
 $('btnLearn').onclick = () => { $('btnLearn').classList.remove('pulse'); renderVocab(); renderSuggest(); renderBase(); openSheet('learn'); };
 $('btnQuick').onclick = () => { renderQuick(); openSheet('quick'); };
 $('openMenu').onclick = () => { loadVoices(); syncSettingsUI(); openSheet('menu'); };
-$('btnUndo').onclick = () => { phraseWords.pop(); renderPhrase(); };
+$('btnUndo').onclick = () => { if (pending && phraseWords.length === pending.n) rejectPending(); phraseWords.pop(); renderPhrase(); };
 $('btnRepeat').onclick = () => speak(lastSpoken, { interrupt: true });
 $('flipCam').onclick = async () => { settings.facing = settings.facing === 'user' ? 'environment' : 'user'; saveSettings(); try { await startCamera(); } catch (e) { setStatus('Caméra indisponible', 'bad'); } };
 

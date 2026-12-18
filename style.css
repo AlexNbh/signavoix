@@ -131,3 +131,6 @@ summary{min-height:48px;display:flex;align-items:center;font-weight:700;cursor:p
 #popCap small{display:block;opacity:.7;font-size:13px}
 #heard .hw{all:unset;cursor:pointer;text-decoration:underline dotted #ffb547 2px;text-underline-offset:4px}
 #spellBox button.comp{min-width:0;height:48px;padding:0 14px;font-size:18px;font-weight:700;background:#ffb547}
+#next{align-items:center;margin:4px 0 8px}
+#next small{opacity:.7;font-size:13px}
+#next button{background:#fff2;color:#fff;border:1px solid #fff4}

@@ -1,4 +1,2 @@
-tools/*.X.f32
-tools/*.meta.json
-data/
-__pycache__/
+tests/capture*.png
+node_modules/

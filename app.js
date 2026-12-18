@@ -123,10 +123,24 @@ function speak(text, { interrupt = false } = {}) {
   const v = voices[+$('voiceSel').value];
   if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'fr-FR';
   u.pitch = settings.pitch; u.rate = settings.rate; u.volume = 1;
-  u.onstart = () => { speaking = true; pauseListening(); };
-  u.onend = u.onerror = () => { speaking = synth.speaking; if (!speaking) resumeListening(); };
+  let done = false;
+  const finish = () => { if (done) return; done = true; speaking = synth.speaking; if (!speaking) resumeListening(); else watchSpeech(); };
+  u.onstart = () => { speaking = true; pauseListening(); watchSpeech(); };
+  u.onend = u.onerror = finish;
   synth.speak(u);
   keepAlive?.play().catch(() => {});
+}
+
+// Safari (iPhone, Mac) ne déclenche pas toujours onend sur une phrase lancée juste après
+// cancel() (WebKit 295518). Sans filet, l'écoute de l'interlocuteur resterait en pause
+// pour toujours. On vérifie donc nous-mêmes, deux fois par seconde, si la voix s'est tue.
+let speechWatch = 0;
+function watchSpeech() {
+  clearInterval(speechWatch);
+  speechWatch = setInterval(() => {
+    if (synth.speaking || synth.pending) return;
+    clearInterval(speechWatch); speaking = false; resumeListening();
+  }, 500);
 }
 
 /* Préréglages de voix : la « voix générée » de l'utilisateur */

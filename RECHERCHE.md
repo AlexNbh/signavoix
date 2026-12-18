@@ -106,3 +106,22 @@ Les points ne sont identiques que sur 272 images sur 712 : le moteur a changé. 
 - Reconnaissance inchangée : mêmes résultats avant et après sur les tests `signes`, `phrases`, `apprendre-en-utilisant`, `epeler`, `lettre-j-60ips` et `dictionnaire`. Les distances ne varient qu'au centième.
 - Toute la suite de tests passe.
 - Le gain réel en autonomie reste à confirmer sur un téléphone.
+
+## 18/12/2026, 17 h 52 UTC : bugs de la voix sur iPhone (Safari)
+
+**Cherché** : les bugs connus de la synthèse vocale web dans Safari iOS et en appli sur l'écran d'accueil, qui pourraient toucher SignaVoix.
+
+**Trouvé** (WebKit Bugzilla) :
+- Les événements `onstart` / `onend` ne sont pas fiables pour une phrase lancée juste après `speechSynthesis.cancel()` ([295518](https://bugs.webkit.org/show_bug.cgi?id=295518)). Un bug plus ancien du même type existe depuis iOS 13.4 ([211776](https://bugs.webkit.org/show_bug.cgi?id=211776)).
+- Des voix manquent dans l'API web depuis iOS 18 ([forum Apple](https://developer.apple.com/forums/thread/764438)).
+- Avec le bouton silencieux activé, le son d'une appli installée peut être joué sans volume ([airi#894](https://github.com/moeru-ai/airi/issues/894)). SignaVoix contourne déjà ce problème avec la piste audio silencieuse.
+
+**Problème réel dans SignaVoix** : l'app appelle `cancel()` puis `speak()` (avec `interrupt`, les préréglages, l'amorce). Pendant que le téléphone parle, elle met en pause l'écoute de l'interlocuteur, et elle n'attendait que `onend` pour la relancer. Si Safari oublie `onend`, **la transcription reste coupée** sans que la personne sourde puisse l'entendre ou s'en rendre compte.
+
+**Fait (mis en ligne)** : un filet de sécurité. Deux fois par seconde, l'app vérifie `speechSynthesis.speaking` et `pending`, et relance l'écoute dès que la voix s'est tue, même sans `onend`.
+
+**Mesuré** avec `tests/voix-sans-fin.test.js` (une fausse synthèse qui ne déclenche jamais `onend`) :
+- avant : l'écoute ne reprend jamais ;
+- après : elle reprend moins d'une seconde après la fin de la voix.
+
+Toute la suite de tests passe.

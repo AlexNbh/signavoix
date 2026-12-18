@@ -16,7 +16,7 @@ Une personne sourde ou malentendante scanne un QR code, signe devant la caméra 
   1. *Signes personnels* : la personne apprend un signe en le faisant 3 fois. Ses signes passent en priorité.
   2. *Vocabulaire de base* pré-entraîné (`models/base.json` + `base.bin`), à désactiver ou renommer signe par signe.
 - **Voix du téléphone** (synthèse vocale du système), réglable : voix, hauteur, débit, préréglages. Elle sort même avec le bouton silencieux de l'iPhone activé.
-- **Retour de l'interlocuteur** : sa parole est transcrite en grand à l'écran.
+- **Retour de l'interlocuteur** : sa parole est transcrite en grand à l'écran. Sur Chrome 139+, la transcription peut se faire sur le téléphone (rien n'est envoyé, marche hors ligne).
 - **Phrases rapides** adaptées au lieu (`?lieu=pharmacie|medecin|guichet|restaurant|urgence`) et saisie de texte.
 - Option gaucher, export et import du vocabulaire, fonctionnement hors-ligne après la première visite.
 

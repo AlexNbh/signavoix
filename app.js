@@ -152,6 +152,7 @@ function startListening() {
     return;
   }
   rec = new SR(); rec.lang = 'fr-FR'; rec.continuous = true; rec.interimResults = true;
+  if (localSR === true) rec.processLocally = true;
   rec.onresult = e => {
     let interim = '';
     for (let i = e.resultIndex; i < e.results.length; i++) {
@@ -162,14 +163,47 @@ function startListening() {
     $('heard').innerHTML = heardHTML(finalTxt) + (interim ? ' <i>' + esc(interim) + '</i>' : '');
     $('hear').scrollTop = 1e6;
   };
-  rec.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { stopListening(); $('heard').innerHTML = '<i>Micro refusé. Autorisez le micro dans les réglages du navigateur.</i>'; $('hear').hidden = false; } };
+  rec.onerror = e => {
+    // Le modèle local a disparu ou n'accepte pas le français : on revient au service du navigateur
+    if (rec.processLocally && /language|not-supported|unavailable/.test(e.error)) { localSR = false; rec.processLocally = false; showHearMode(); return; }
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { stopListening(); $('heard').innerHTML = '<i>Micro refusé. Autorisez le micro dans les réglages du navigateur.</i>'; $('hear').hidden = false; } };
   // Safari et Chrome coupent l'écoute après un silence : on relance tant que l'utilisateur ne l'a pas arrêtée
   rec.onend = () => { if (listening && !recPaused) setTimeout(() => { try { rec.start(); } catch {} }, 250); };
   listening = true; recPaused = false;
   try { rec.start(); } catch {}
+  showHearMode();
   $('hear').hidden = false; $('btnListen').setAttribute('aria-pressed', 'true');
   if (!finalTxt) $('heard').innerHTML = '<i>J\'écoute…</i>';
 }
+// Transcription sur le téléphone (Chrome 139+ : SpeechRecognition.available / install / processLocally).
+// La voix de l'interlocuteur n'est alors plus envoyée à un serveur, et ça marche sans réseau.
+// localSR : true = modèle français présent, 'dl' = téléchargeable, false = non (service du navigateur).
+let localSR = false;
+const LOCAL_OPT = { langs: ['fr-FR'], processLocally: true };
+const withTimeout = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(null), ms))]);
+async function checkLocalSR() {
+  if (!SR?.available || !('processLocally' in SR.prototype)) return;
+  try {
+    const st = await withTimeout(SR.available(LOCAL_OPT), 3000);
+    localSR = st === 'available' ? true : (st === 'downloadable' || st === 'downloading') ? 'dl' : false;
+  } catch { localSR = false; }
+  if (localSR === true && rec && !rec.processLocally) { rec.processLocally = true; if (listening && !recPaused) try { rec.abort(); } catch {} } // onend relance en local
+  showHearMode();
+}
+function showHearMode() {
+  const local = !!rec?.processLocally;
+  $('hearMode').textContent = local ? '(transcrit sur ce téléphone)' : '';
+  $('hearLocal').hidden = local || localSR !== 'dl';
+}
+checkLocalSR();
+$('hearLocal').onclick = async e => {
+  e.stopPropagation();
+  const b = $('hearLocal'); b.disabled = true; b.textContent = 'Téléchargement du français…';
+  let ok = false;
+  try { ok = await withTimeout(SR.install(LOCAL_OPT), 120000); } catch {}
+  b.disabled = false; b.textContent = 'Transcrire sans envoyer la voix';
+  if (ok) await checkLocalSR(); else setStatus('Le français local n\'a pas pu être installé ; la dictée du navigateur reste utilisée.', 'bad');
+};
 function stopListening() { listening = false; try { rec?.stop(); } catch {} $('btnListen').setAttribute('aria-pressed', 'false'); $('hear').hidden = true; }
 // Pendant que le téléphone parle, on n'écoute pas : sinon il transcrirait sa propre voix
 function pauseListening() { if (listening && rec) { recPaused = true; try { rec.abort(); } catch {} } }

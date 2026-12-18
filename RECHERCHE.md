@@ -225,3 +225,25 @@ La seule protection valable dans les deux cas, c'est **l'export**.
 - Tous les fichiers texte (JS, JSON, liste de mots) sont bien compressés par GitHub Pages.
 
 **Conclusion** : pas de gaspillage à corriger, rien de modifié. Les 18 Mo sont le minimum tant qu'on garde ces trois modèles. Seule piste : charger le modèle du visage plus tard, mais il sert à distinguer bonjour de merci ; à ne pas faire. À dire à ton ami : ouvrir l'app une première fois en Wi-Fi.
+
+## 18/12/2026, 23 h 52 UTC : urgences, le 114
+
+**Cherché** : comment une personne sourde joint les secours en France, et ce que SignaVoix doit proposer en situation d'urgence.
+
+**Trouvé** :
+- Le **114** est le numéro d'urgence national, gratuit, pour les personnes sourdes, sourdaveugles, malentendantes et aphasiques. Il est joignable 24 h sur 24 par SMS, par l'appli « Urgence 114 » (visio en LSF, tchat, images) ou par le site urgence114.fr.
+- Ses agents, sourds ou entendants, sont formés à la LSF ; ils transmettent l'appel au SAMU, aux pompiers, à la police ou à la gendarmerie.
+- Le 114 demande le **nom**, l'**adresse précise** et le **motif**.
+- Sources : [service-public.gouv.fr](https://www.service-public.gouv.fr/particuliers/vosdroits/F33954), [Gendarmerie](https://www.gendarmerie.interieur.gouv.fr/gendinfo/actualites/2024/journee-mondiale-des-sourds-le-114-est-leur-numero-d-urgence), [AP-HP](https://www.aphp.fr/actualites/le-114-est-le-service-public-gratuit-reserve-aux-personnes-sourdes-sourdaveugles).
+- Un article de 2026 dit que le 114 reste trop méconnu ([infirmiers.com](https://www.infirmiers.com/profession-ide/interprofessionnalite/numero-durgence-pour-les-sourds-et-les-malentendants-le-114-reste-encore-trop-meconnu)).
+
+**Problème trouvé dans l'app** :
+- Les phrases d'urgence n'apparaissaient qu'avec un QR code « lieu=urgence ».
+- La première phrase demandait à la personne entendante d'appeler « le 114 par SMS ». Or le 114 est fait pour la personne sourde elle-même ; une personne entendante appelle le 112.
+
+**Fait (mis en ligne)** :
+- Le bloc « Urgence » est **toujours** présent dans les phrases rapides : en bas d'habitude, en tête avec le QR d'urgence.
+- Phrases corrigées et complétées : « Appelez les secours, le 112 », « Je suis sourd(e), je ne peux pas téléphoner », « Quelle est l'adresse exacte ici ? » (le 114 la demande), « Restez avec moi ».
+- Liens directs « SMS au 114 » et appli Urgence 114.
+
+**Testé** avec `tests/urgence.test.js` ; toute la suite de tests passe.

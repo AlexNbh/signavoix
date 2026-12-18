@@ -1029,14 +1029,18 @@ const PLACES = {
   medecin: { n: '· Médecin', p: ['J\'ai rendez-vous', 'J\'ai mal ici', 'Depuis quelques jours', 'Je suis allergique', 'Pouvez-vous écrire le diagnostic ?', 'J\'ai besoin d\'un interprète en langue des signes'] },
   guichet: { n: '· Accueil', p: ['Je voudrais un renseignement', 'Je viens pour un dossier', 'Quels documents faut-il ?', 'Où dois-je aller ?', 'Combien de temps d\'attente ?'] },
   restaurant: { n: '· Restaurant', p: ['Une table pour deux s\'il vous plaît', 'Je voudrais commander', 'L\'addition s\'il vous plaît', 'Je suis allergique', 'De l\'eau s\'il vous plaît'] },
-  urgence: { n: '· Urgence', p: ['Appelez les secours, le 114 par SMS pour les sourds', 'Je suis sourd(e), j\'ai besoin d\'aide', 'Quelqu\'un est blessé', 'J\'ai du mal à respirer', 'Je suis perdu(e)'] }
+  // Le 114 sert à la personne sourde elle-même (SMS, appli, visio en LSF) ; la personne entendante,
+  // elle, appelle le 112. Le 114 demande une adresse précise : d'où « Quelle est l'adresse ici ? ».
+  urgence: { n: '· Urgence', p: ['Appelez les secours, le 112, s\'il vous plaît', 'Je suis sourd(e), je ne peux pas téléphoner', 'Quelle est l\'adresse exacte ici ?', 'Quelqu\'un est blessé', 'J\'ai du mal à respirer', 'Restez avec moi s\'il vous plaît', 'Je suis perdu(e)'] }
 };
 const place = PLACES[params.get('lieu')] ? params.get('lieu') : 'general';
 function renderQuick() {
   $('placeName').textContent = PLACES[place].n;
   const own = vocab.map(v => v.text);
   const block = (title, list) => list.length ? `<h4>${title}</h4>` + list.map(p => `<button>${esc(p)}</button>`).join('') : '';
-  $('quickList').innerHTML = (place !== 'general' ? block(PLACES[place].n.replace('· ', ''), PLACES[place].p) : '') + block('Essentiel', PLACES.general.p) + block('Mes signes', own);
+  // L'urgence est toujours proposée (en tête si le QR code est celui d'un lieu d'urgence, sinon en bas)
+  const urg = block('Urgence', PLACES.urgence.p) + '<p class="small sos">Pour joindre vous-même les secours : <a href="sms:114">SMS au 114</a> ou l\'appli <a href="https://www.urgence114.fr" target="_blank" rel="noopener">Urgence 114</a> (visio en LSF, tchat), gratuit, jour et nuit.</p>';
+  $('quickList').innerHTML = (place === 'urgence' ? urg : place !== 'general' ? block(PLACES[place].n.replace('· ', ''), PLACES[place].p) : '') + block('Essentiel', PLACES.general.p) + block('Mes signes', own) + (place !== 'urgence' ? urg : '');
 }
 $('quickList').onclick = e => { if (e.target.tagName === 'BUTTON') { speak(e.target.textContent, { interrupt: true }); feedback(); } };
 $('typeGo').onclick = () => { speak($('typeSay').value, { interrupt: true }); $('typeSay').value = ''; };

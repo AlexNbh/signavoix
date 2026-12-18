@@ -10,6 +10,8 @@ const BLEND_NAMES = ['browInnerUp', 'browDownLeft', 'browDownRight', 'browOuterU
 const NA = 12; // repères du visage (FACE_ANCHORS)
 // [aspect | main0 : présent + 63 | main1 : présent + 63 | buste : présent + 18 | visage : présent + 24 + largeur + expressions]
 const O_H = 1, O_P = O_H + 2 * 64, O_F = O_P + 1 + POSE.length * 2, RAW = O_F + 1 + NA * 2 + 1 + BLEND_NAMES.length;
+// disposition, pour les outils (augmentations à l'entraînement)
+export const LAYOUT = { O_H, O_P, O_F, NA, NP: POSE.length, RAW };
 
 export function rawFrame(slots, pose, face, aspect) {
   const r = new Float32Array(RAW); r[0] = aspect;

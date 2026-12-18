@@ -25,6 +25,7 @@ Il faut Node 18+ et Playwright avec Chromium. Les tests injectent des gestes et 
 | `spell.js` | alphabet LSF (dactylologie) |
 | `words.js` | retrouver le mot voulu à partir des lettres épelées (correcteur + complétion) |
 | `ctx.js` | enchaînements de mots de la personne (mot suivant, départage des signes proches) |
+| `collect.js` | partage facultatif des signes pour la recherche (voir COLLECTE.md) |
 | `dict.js` | dictionnaire LSF française en vidéo |
 | `tools/` | extraction de points, entraînement, construction des listes |
 
@@ -35,7 +36,7 @@ Il faut Node 18+ et Playwright avec Chromium. Les tests injectent des gestes et 
 - **Chiffres honnêtes.** Une amélioration se mesure (sur des signeurs absents de l'entraînement) avant d'être activée.
 
 ## Idées bienvenues
-- Données de LSF française (avec consentement) pour un vrai vocabulaire de base.
+- Données de LSF française pour un vrai vocabulaire de base : tout est prêt côté app (COLLECTE.md), il manque un responsable des données et un serveur.
 - Reconnaissance sans pause entre les signes.
 - Grammaire : passer de l'ordre des signes à une phrase française.
 - Traductions de l'interface, accessibilité.

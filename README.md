@@ -10,6 +10,7 @@ Une personne sourde ou malentendante scanne un QR code, signe devant la caméra 
   - **Complétion** : dès 2 lettres, les mots probables s'affichent (« BONJ » → « Bonjour ») ; un toucher les dit.
   - Les prénoms, sigles et mots choisis par la personne sont retenus et passent ensuite en priorité.
 - **L'app apprend en servant** : un signe reconnu que la personne n'efface pas devient un exemple de plus (5 au plus par signe, jamais à la place de ses propres exemples, seulement s'il est net et apporte du neuf) ; effacé aussitôt, il n'est pas appris.
+- **Partager ses signes pour la recherche** (facultatif, avec accord explicite) : seulement des points, jamais d'image ; retrait possible à tout moment. Prêt à brancher sur un serveur : voir [COLLECTE.md](COLLECTE.md).
 - **Mot suivant** : l'app retient les enchaînements de la personne et propose le mot qui suit d'habitude (« Je » → « voudrais »), et s'en sert pour départager deux signes proches.
 - **Deux niveaux de vocabulaire** :
   1. *Signes personnels* : la personne apprend un signe en le faisant 3 fois. Ses signes passent en priorité.

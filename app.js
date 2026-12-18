@@ -8,6 +8,7 @@ import { rawFrame, resampleRaw, encodeRaw, sampleFromRaw } from './raw.js';
 import { loadDict } from './dict.js';
 import { loadWords } from './words.js';
 import { loadContext } from './ctx.js';
+import { loadCollect } from './collect.js';
 const usage = loadContext(); // enchaînements de mots de la personne
 import qrcode from './vendor/qrcode.mjs';
 
@@ -800,6 +801,50 @@ function stopTraining() {
   $('learn').style.background = ''; $('learn').querySelector('.sheet-in').style.opacity = '';
   renderVocab(); renderSuggest();
 }
+/* ---------------- Partager ses signes pour la recherche (facultatif, avec accord) ---------------- */
+let collect = null;
+async function openCollect() {
+  collect ||= await loadCollect();
+  const inv = collect.inventory(vocab);
+  $('colLic').textContent = collect.cfg.licence || 'ouverte';
+  $('colWho').textContent = collect.open ? `Responsable des données : ${collect.cfg.responsable} — contact : ${collect.cfg.contact}.` : '';
+  $('colState').textContent = collect.open
+    ? (collect.hasSent() ? 'Merci ! Vous pouvez envoyer vos nouveaux signes.' : 'Choisissez les signes à partager.')
+    : 'L\'envoi n\'est pas encore ouvert. Vous pouvez déjà préparer un fichier de vos signes (bouton « Fichier ») et le garder.';
+  $('colCount').textContent = inv.length ? `(${inv.length})` : '';
+  $('colList').innerHTML = inv.length ? inv.map(w => `<li><label><input type="checkbox" data-id="${esc(w.id)}" checked> ${esc(w.text)} <small>${w.items.length} ex.${collect.open && w.n < w.items.length ? `, ${w.n} nouveau${w.n > 1 ? 'x' : ''}` : ''}</small></label></li>`).join('')
+    : '<li class="small">Aucun signe enregistré pour l\'instant.</li>';
+  $('colAge').checked = $('colOk').checked = collect.consented();
+  $('colSend').hidden = !collect.open; $('colRemove').hidden = !(collect.open && collect.hasSent());
+  $('colAge').parentElement.hidden = $('colOk').parentElement.hidden = !collect.open; // l'accord ne se donne que pour un envoi réel
+  syncCollect(); openSheet('collect');
+}
+const colIds = () => [...$('colList').querySelectorAll('input:checked')].map(i => i.dataset.id);
+function syncCollect() { $('colSend').disabled = !($('colAge').checked && $('colOk').checked && colIds().length); }
+$('colAge').onchange = $('colOk').onchange = $('colList').onchange = syncCollect;
+$('openCollect').onclick = openCollect;
+$('colSend').onclick = async () => {
+  if (!collect.consented()) collect.giveConsent();
+  $('colSend').disabled = true;
+  try {
+    const n = await collect.send(vocab, colIds(), { leftHanded: settings.leftHanded }, (d, t) => { $('colState').textContent = `Envoi… ${d} / ${t}`; });
+    $('colState').textContent = n ? `Merci ! ${n} exemple${n > 1 ? 's' : ''} envoyé${n > 1 ? 's' : ''}.` : 'Tout était déjà envoyé. Merci !';
+    $('colRemove').hidden = false;
+  } catch (e) { $('colState').textContent = 'Envoi impossible pour l\'instant (réseau ?). Réessayez plus tard.'; console.warn(e); }
+  syncCollect();
+};
+$('colFile').onclick = async () => {
+  const file = await collect.file(vocab, colIds(), { leftHanded: settings.leftHanded });
+  if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Mes signes SignaVoix' }); return; } catch {} }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click();
+};
+$('colRemove').onclick = async e => {
+  if (!e.target.dataset.sure) { e.target.dataset.sure = 1; e.target.textContent = 'Confirmer : tout retirer'; return; }
+  try { await collect.removeAll(); $('colState').textContent = 'Vos signes ont été retirés du serveur.'; e.target.hidden = true; $('colAge').checked = $('colOk').checked = false; }
+  catch { $('colState').textContent = 'Retrait impossible pour l\'instant (réseau ?). Réessayez plus tard.'; }
+  delete e.target.dataset.sure; e.target.textContent = 'Retirer tout ce que j\'ai envoyé'; syncCollect();
+};
+
 /* ---------------- Dictionnaire LSF en vidéo ---------------- */
 let dict = null, popWord = null;
 function initDict() {

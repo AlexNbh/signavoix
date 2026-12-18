@@ -154,6 +154,34 @@
     </div>
   </section>
 
+  <!-- Feuille : partager ses signes pour la recherche -->
+  <section id="collect" class="sheet" hidden>
+    <div class="sheet-in">
+      <h2>Partager mes signes</h2>
+      <p id="colState" class="recmsg"></p>
+      <h3>Ce qui est partagé</h3>
+      <ul class="small plain">
+        <li>✔ Le mot, et les <b>points</b> de vos mains, de vos épaules et 12 repères du visage pendant le signe (des nombres, pas d'image).</li>
+        <li>✔ Si vous signez de la main gauche, et la date du jour.</li>
+        <li>✘ <b>Jamais</b> de vidéo ni de photo, ni votre nom, votre téléphone ou votre position.</li>
+      </ul>
+      <h3>À quoi ça sert</h3>
+      <p class="small">À entraîner une reconnaissance de la LSF française que tout le monde pourra utiliser. Les données pourront être publiées pour la recherche, sous licence <span id="colLic"></span>. <span id="colWho"></span></p>
+      <h3>Vos droits</h3>
+      <p class="small">C'est facultatif et sans effet sur l'app. Vous pouvez tout retirer à tout moment avec le bouton ci-dessous (si les données ont déjà servi à un entraînement ou été publiées, elles seront retirées des versions suivantes).</p>
+      <h3>Mes signes <span id="colCount" class="dim"></span></h3>
+      <ul id="colList" class="plain"></ul>
+      <label class="check"><input id="colAge" type="checkbox"> J'ai 18 ans ou plus.</label>
+      <label class="check"><input id="colOk" type="checkbox"> J'accepte que les points des signes cochés soient utilisés et partagés pour la recherche, comme expliqué ci-dessus.</label>
+      <div class="row">
+        <button id="colSend" class="primary">Envoyer</button>
+        <button id="colFile">Fichier</button>
+      </div>
+      <div class="row"><button id="colRemove" hidden>Retirer tout ce que j'ai envoyé</button></div>
+      <div class="row"><button data-close>Fermer</button></div>
+    </div>
+  </section>
+
   <!-- Feuille : réglages / voix -->
   <section id="menu" class="sheet" hidden>
     <div class="sheet-in">
@@ -183,6 +211,9 @@
       <label class="check"><input id="vibrate" type="checkbox"> Vibrer quand un signe est reconnu</label>
       <label class="check"><input id="diag" type="checkbox"> Mode diagnostic (affiche le mouvement mesuré et l'état)</label>
       <div class="row"><button id="menuQR">Montrer le QR code de l'app</button></div>
+      <h2>Aider la recherche</h2>
+      <p class="small">Il n'existe presque pas de données de LSF française pour apprendre aux machines à la reconnaître. Vos signes, si vous le voulez, peuvent aider tout le monde.</p>
+      <div class="row"><button id="openCollect">Partager mes signes…</button></div>
       <p class="small">Créez une affiche avec QR code pour un accueil, une pharmacie, un cabinet : <a href="qr.html">générateur de QR code</a>.</p>
       <div class="row"><button data-close>Fermer</button></div>
     </div>

@@ -1,0 +1,9 @@
+{
+  "ouvert": false,
+  "endpoint": "",
+  "cle": "",
+  "responsable": "",
+  "contact": "",
+  "licence": "CC BY 4.0",
+  "note": "Voir COLLECTE.md. Remplir endpoint (URL du projet Supabase), cle (clé publique « anon »), responsable (qui est responsable des données) et contact (adresse pour exercer ses droits), puis passer ouvert à true."
+}

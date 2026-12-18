@@ -18,7 +18,7 @@ ap.add_argument('--test-frac', type=float, default=0.15); ap.add_argument('--f16
 ap.add_argument('--no-aug', action='store_true', help='entraînement rapide : sans les variantes augmentées')
 ap.add_argument('--holdout', type=int, default=0, help='expérience : K signes jamais vus à l\'entraînement')
 ap.add_argument('--final', action='store_true', help='après évaluation, réentraîne sur tous les signeurs')
-a = ap.parse_args()
+a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
 torch.manual_seed(0); np.random.seed(0); torch.set_num_threads(4)
 
 meta = json.load(open(a.data + '.meta.json'))

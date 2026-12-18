@@ -134,3 +134,9 @@ summary{min-height:48px;display:flex;align-items:center;font-weight:700;cursor:p
 #next{align-items:center;margin:4px 0 8px}
 #next small{opacity:.7;font-size:13px}
 #next button{background:#fff2;color:#fff;border:1px solid #fff4}
+.plain{list-style:none;padding:0;margin:6px 0}
+.plain li{margin:4px 0}
+#colList label{display:flex;gap:10px;align-items:center;padding:6px 0}
+#colList small{opacity:.7}
+.check input{flex:none}
+label.check[hidden]{display:none}

@@ -89,7 +89,10 @@ export async function loadSpeller(url = 'models/letters.json') {
     if (letter === last && !needChange) return null;
     last = letter; needChange = false; trail = [];
     const top = L.map((l, i) => [l, avg[i]]).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([l]) => l);
-    return { letter, x, top };
+    // avis du modèle sur cette lettre (sert à retrouver le mot voulu malgré une lettre mal lue)
+    const probs = {}; L.forEach((l, i) => { if (avg[i] > 0.01) probs[l] = +avg[i].toFixed(3); });
+    if (traced) probs[traced] = Math.max(probs[traced] || 0, 0.8);
+    return { letter, x, top, p: probs };
   }
   return { letters: L, update, reset, teach, features, predict, count: () => Object.values(mine).reduce((a, b) => a + b.length, 0) };
 }

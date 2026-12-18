@@ -6,6 +6,7 @@ import { loadBaseModel } from './model.js';
 import { loadSpeller } from './spell.js';
 import { rawFrame, resampleRaw, encodeRaw, sampleFromRaw } from './raw.js';
 import { loadDict } from './dict.js';
+import { loadWords } from './words.js';
 import qrcode from './vendor/qrcode.mjs';
 
 const $ = id => document.getElementById(id);
@@ -179,7 +180,7 @@ function heardHTML(txt) {
 
 /* ---------------- Caméra + détection des mains ---------------- */
 const video = $('cam'), canvas = $('overlay'), ctx = canvas.getContext('2d');
-let landmarker, poser, facer, base, speller, spelling = false, stream, running = false;
+let landmarker, poser, facer, base, speller, words, spelling = false, stream, running = false;
 
 async function fetchWithProgress(url, onP) {
   const r = await fetch(url);
@@ -224,6 +225,7 @@ async function loadModel() {
   } catch (e) { console.warn('Visage indisponible', e); }
   base = await loadBaseModel();
   speller = await loadSpeller();
+  words = await loadWords(); feedWords();
   dict = await loadDict(); initDict();
   $('btnSpell').hidden = !speller;
   base?.applyNames();
@@ -319,7 +321,7 @@ function dtw(A, B, cutoff = Infinity, openBegin = true) {
 }
 const toF32 = s => s.map(f => Float32Array.from(f));
 let compiled = []; // vocab compilé en Float32Array
-function compile() { compiled = vocab.filter(v => v.samples.length).map(v => ({ v, S: v.samples.map(toF32) })); learnWeights(); calibrateAll(); }
+function compile() { compiled = vocab.filter(v => v.samples.length).map(v => ({ v, S: v.samples.map(toF32) })); learnWeights(); calibrateAll(); feedWords(); }
 
 // Seuils d'acceptation : on tient compte de la variabilité des exemples d'un signe (spread)
 // ET de la distance au signe connu le plus proche (nearest) : un signe très différent des autres
@@ -511,22 +513,47 @@ function spellFrame(slots, aspect, t) {
   if (hand) spellLast = t;
   if (r) { spellWord.push(r); renderSpell(); feedback(); }
   // main baissée un instant : le mot est fini, on le dit
-  if (!hand && spellWord.length && t - spellLast > 900) {
-    const w = spellWord.map(x => x.letter).join('');
-    spellWord = []; renderSpell();
-    accept(w.length === 1 ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1));
-  }
+  if (!hand && spellWord.length && t - spellLast > 900) finishSpell();
 }
+const cap = w => w.length === 1 ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1);
+const spellObs = () => spellWord.map(x => ({ letter: x.letter, p: x.fixed ? null : x.p }));
+// Mot épelé terminé : on dit le mot le plus probable (« IZA » -> « IA »), pas forcément les lettres brutes,
+// et on propose les autres lectures, lettres telles quelles comprises. Le choix est retenu.
+function finishSpell(chosen) {
+  const obs = spellObs(); spellWord = []; renderSpell();
+  if (chosen) { words?.learn(chosen.w, 2); accept(cap(chosen.w)); return; }
+  const r = words ? words.decode(obs) : [{ w: obs.map(o => o.letter).join(''), literal: true }];
+  const best = r[0]; accept(cap(best.w)); if (!best.literal || words?.known(best.w)) words?.learn(best.w, 0.5); // un mot inconnu n'est retenu que s'il est choisi
+  const lit = obs.map(o => o.letter).join('');
+  const alts = r.slice(1, 3); if (!best.literal && !alts.some(x => x.literal)) alts.push({ w: lit, literal: true });
+  if (!alts.length || obs.length < 2) return;
+  const box = $('choices');
+  box.innerHTML = `<small>Dit : « ${esc(cap(best.w))} ». Ou bien :</small>` + alts.map((x, i) => `<button data-i="${i}">${esc(x.literal ? lit.toUpperCase() : cap(x.w))}</button>`).join('');
+  box.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return; hideChoices();
+    const x = alts[+b.dataset.i], w = x.literal ? (lit.length <= 4 ? lit.toUpperCase() : lit) : x.w; // un sigle court reste en majuscules (« IA »)
+    words.forget(best.w); words.learn(w, 3);
+    if (phraseWords[phraseWords.length - 1] === cap(best.w)) phraseWords.pop();
+    accept(cap(w));
+  };
+  box.hidden = false; clearTimeout(choiceTimer); choiceTimer = setTimeout(hideChoices, 10000);
+}
+// mots connus de la personne en dehors de l'épellation : ses signes, ses phrases
+function feedWords() { words?.setExtra(vocab.map(v => v.text)); }
 function renderSpell() {
   const box = $('spellBox');
   box.hidden = !spelling;
+  const comp = spellWord.length >= 2 && words ? words.complete(spellObs()) : [];
   box.innerHTML = spellWord.length
-    ? spellWord.map((x, i) => `<button data-i="${i}">${x.letter.toUpperCase()}</button>`).join('') + '<small>touchez une lettre pour la corriger</small>'
+    ? spellWord.map((x, i) => `<button data-i="${i}">${x.letter.toUpperCase()}</button>`).join('')
+      + comp.map(c => `<button class="comp" data-w="${esc(c.w)}">${esc(cap(c.w))}</button>`).join('')
+      + `<small>${comp.length ? 'touchez un mot pour le dire tout de suite, ou une lettre pour la corriger' : 'touchez une lettre pour la corriger'}</small>`
     : '<small>ABC : faites une lettre et tenez-la un instant</small>';
 }
 // Corriger une lettre : les autres lettres probables, et la correction devient un exemple de SA main
 $('spellBox').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.w) { speller.reset(); finishSpell({ w: b.dataset.w }); return; } // mot complété : dit sans finir d'épeler
   const i = +b.dataset.i, x = spellWord[i]; if (!x) return;
   const alts = x.top.filter(l => l !== x.letter).slice(0, 3);
   const box = $('choices');
@@ -536,7 +563,7 @@ $('spellBox').onclick = e => {
   box.onclick = ev => {
     const c = ev.target.closest('button'); if (!c) return; hideChoices();
     if (c.dataset.l === 'del') spellWord.splice(i, 1);
-    else { speller.teach(c.dataset.l, x.x); x.letter = c.dataset.l; }
+    else { speller.teach(c.dataset.l, x.x); x.letter = c.dataset.l; x.fixed = true; }
     renderSpell();
   };
 };

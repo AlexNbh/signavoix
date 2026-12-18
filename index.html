@@ -89,6 +89,10 @@
       <label for="learnText">Ce que la voix dira</label>
       <input id="learnText" type="text" autocomplete="off" placeholder="ex. Bonjour" enterkeyhint="done">
       <div id="suggest" class="chips"></div>
+      <figure id="refBox" class="ref" hidden>
+        <video id="refVid" muted loop playsinline preload="none"></video>
+        <figcaption><span id="refCap"></span> <span id="refSrc" class="chips"></span></figcaption>
+      </figure>
       <div id="rec" hidden>
         <p id="recMsg" class="recmsg">À vous : faites le signe…</p>
         <div id="dots"><i></i><i></i><i></i></div>
@@ -99,8 +103,17 @@
       </div>
       <h3>Mon vocabulaire <span id="vocabCount" class="dim"></span></h3>
       <ul id="vocab"></ul>
+      <details id="dictBox" hidden>
+        <summary>Dictionnaire LSF en vidéo &nbsp;<span id="dictCount" class="dim"></span></summary>
+        <p class="small">Signes de la LSF française filmés par des signeurs (Laura Jauvert, LSF @ Éducation nationale, Elix). Touchez un mot pour voir le signe, puis « Apprendre » pour l'enregistrer à votre façon.</p>
+        <div class="row">
+          <input id="dictSearch" type="text" placeholder="Rechercher un mot" autocomplete="off">
+          <select id="dictCat"><option value="">Tout</option></select>
+        </div>
+        <div id="dictList" class="chips"></div>
+      </details>
       <details id="baseBox" hidden>
-        <summary>Vocabulaire de base <span id="baseCount" class="dim"></span></summary>
+        <summary>Vocabulaire de base (LSF de Belgique) &nbsp;<span id="baseCount" class="dim"></span></summary>
         <p class="small">Signes déjà connus de l'application, appris sur des vidéos de signeurs. Si un signe se fait autrement chez vous, apprenez-le ci-dessus : votre version passe en priorité. Touchez un mot pour changer ce que la voix dit.</p>
         <input id="baseSearch" type="text" placeholder="Rechercher un signe" autocomplete="off">
         <ul id="baseList"></ul>
@@ -109,6 +122,18 @@
         <button id="exportV">Exporter</button>
         <label class="btn" for="importV">Importer</label>
         <input id="importV" type="file" accept="application/json,.json" hidden>
+      </div>
+    </div>
+  </section>
+
+  <!-- Vidéo d'un signe du dictionnaire -->
+  <section id="vidPop" hidden>
+    <div class="pop-in">
+      <video id="popVid" muted loop playsinline></video>
+      <p id="popCap"></p>
+      <div class="row">
+        <button id="popLearn" class="primary">Apprendre ce signe</button>
+        <button id="popClose">Fermer</button>
       </div>
     </div>
   </section>

@@ -2,9 +2,9 @@
 // - Moteur de détection (vendor/) : ne change jamais -> servi depuis le cache, instantané.
 // - Tout le reste (pages, code, vocabulaire de base) : réseau d'abord pour recevoir les mises à jour,
 //   cache si pas de réseau.
-const V = 'signavoix-v5';
+const V = 'signavoix-v6';
 const CORE = ['./', 'index.html', 'style.css', 'app.js', 'features.js', 'model.js', 'qr.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png',
-  'vendor/vision_bundle.mjs', 'vendor/qrcode.mjs', 'vendor/hand_landmarker.task', 'vendor/pose_landmarker_lite.task', 'vendor/face_landmarker.task', 'spell.js', 'models/letters.json',
+  'vendor/vision_bundle.mjs', 'vendor/qrcode.mjs', 'vendor/hand_landmarker.task', 'vendor/pose_landmarker_lite.task', 'vendor/face_landmarker.task', 'spell.js', 'raw.js', 'dict.js', 'models/letters.json', 'models/lsf_fr_mots.json',
   'vendor/wasm/vision_wasm_internal.js', 'vendor/wasm/vision_wasm_internal.wasm'];
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(CORE)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())));
@@ -13,6 +13,8 @@ self.addEventListener('fetch', e => {
   const req = e.request; if (req.method !== 'GET') return;
   const url = new URL(req.url), same = url.origin === location.origin;
   if (!same && !/(gstatic|googleapis)\.com$/.test(url.hostname)) return;
+  // vidéos du dictionnaire : laissées au navigateur (Safari lit les vidéos par morceaux, requêtes « Range »)
+  if (same && url.pathname.includes('/videos/')) return;
   if (same && url.pathname.includes('/vendor/')) {
     e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(r => keep(req, r))));
     return;

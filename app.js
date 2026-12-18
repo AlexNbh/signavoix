@@ -5,6 +5,7 @@ import { DIM, FULL, N, FACE_ANCHORS, bodyFrame, assignHands, frameFeatures, face
 import { loadBaseModel } from './model.js';
 import { loadSpeller } from './spell.js';
 import { rawFrame, resampleRaw, encodeRaw, sampleFromRaw } from './raw.js';
+import { loadDict } from './dict.js';
 import qrcode from './vendor/qrcode.mjs';
 
 const $ = id => document.getElementById(id);
@@ -33,6 +34,10 @@ function restore(v) {
   });
   const lost = (v.samples || raw).length && !out.length;
   v.samples = out; v.raw = keep; return lost;
+}
+// Remise à zéro demandée (décembre 2026) : on repart d'un vocabulaire vide, une seule fois.
+if (localStorage.getItem('sv_reset') !== '2') {
+  ['sv_vocab', 'sv_letters'].forEach(k => localStorage.removeItem(k)); localStorage.setItem('sv_reset', '2');
 }
 let vocab = store.get('vocab', []);
 const toRelearn = vocab.filter(restore).map(v => v.text);
@@ -145,7 +150,7 @@ function startListening() {
       if (r.isFinal) finalTxt = (finalTxt + ' ' + r[0].transcript).trim().split(' ').slice(-60).join(' ');
       else interim += r[0].transcript;
     }
-    $('heard').innerHTML = esc(finalTxt) + (interim ? ' <i>' + esc(interim) + '</i>' : '');
+    $('heard').innerHTML = heardHTML(finalTxt) + (interim ? ' <i>' + esc(interim) + '</i>' : '');
     $('hear').scrollTop = 1e6;
   };
   rec.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { stopListening(); $('heard').innerHTML = '<i>Micro refusé. Autorisez le micro dans les réglages du navigateur.</i>'; $('hear').hidden = false; } };
@@ -161,7 +166,16 @@ function stopListening() { listening = false; try { rec?.stop(); } catch {} $('b
 function pauseListening() { if (listening && rec) { recPaused = true; try { rec.abort(); } catch {} } }
 function resumeListening() { if (listening && rec && recPaused) { recPaused = false; setTimeout(() => { try { rec.start(); } catch {} }, 300); } }
 $('btnListen').onclick = () => listening ? stopListening() : startListening();
-$('hear').onclick = () => { finalTxt = ''; $('heard').innerHTML = '<i>J\'écoute…</i>'; };
+$('hear').onclick = e => {
+  const b = e.target.closest('.hw'); if (b) { showSign(dict.find(b.dataset.k)); return; } // un mot entendu : son signe en LSF
+  finalTxt = ''; $('heard').innerHTML = '<i>J\'écoute…</i>';
+};
+// Les mots entendus qui existent dans le dictionnaire LSF deviennent touchables : la personne sourde
+// voit le signe (sa langue) et la personne entendante peut apprendre à le faire.
+function heardHTML(txt) {
+  if (!dict) return esc(txt);
+  return dict.tokens(txt).map(x => x.m ? `<button class="hw" data-k="${esc(x.m.mot)}">${esc(x.t)}</button>` : esc(x.t)).join(' ');
+}
 
 /* ---------------- Caméra + détection des mains ---------------- */
 const video = $('cam'), canvas = $('overlay'), ctx = canvas.getContext('2d');
@@ -210,6 +224,7 @@ async function loadModel() {
   } catch (e) { console.warn('Visage indisponible', e); }
   base = await loadBaseModel();
   speller = await loadSpeller();
+  dict = await loadDict(); initDict();
   $('btnSpell').hidden = !speller;
   base?.applyNames();
   msg.textContent = '';
@@ -664,7 +679,7 @@ function renderSuggest() {
   const have = new Set(vocab.map(v => v.text.toLowerCase()));
   $('suggest').innerHTML = SUGGEST.filter(s => !have.has(s.toLowerCase())).slice(0, 10).map(s => `<button>${esc(s)}</button>`).join('');
 }
-$('suggest').onclick = e => { if (e.target.tagName === 'BUTTON') { $('learnText').value = e.target.textContent; $('learnText').focus(); } };
+$('suggest').onclick = e => { if (e.target.tagName === 'BUTTON') { $('learnText').value = e.target.textContent; onLearnText(); $('learnText').focus(); } };
 $('learnGo').onclick = () => {
   const text = $('learnText').value.trim();
   if (training) return stopTraining();
@@ -703,10 +718,63 @@ function stopTraining() {
     if (!e.samples.length) vocab = vocab.filter(v => v !== e); else calibrate(e);
     saveVocab(); compile();
   }
-  training = null; $('rec').hidden = true; $('learnGo').textContent = 'Enregistrer'; $('learnText').value = '';
+  training = null; $('rec').hidden = true; $('learnGo').textContent = 'Enregistrer'; $('learnText').value = ''; $('refBox').hidden = true; $('refVid').pause();
   $('learn').style.background = ''; $('learn').querySelector('.sheet-in').style.opacity = '';
   renderVocab(); renderSuggest();
 }
+/* ---------------- Dictionnaire LSF en vidéo ---------------- */
+let dict = null, popWord = null;
+function initDict() {
+  $('dictBox').hidden = !dict; if (!dict) return;
+  $('dictCount').textContent = `(${dict.size} signes)`;
+  $('dictCat').innerHTML = '<option value="">Tout</option>' + dict.categories.map(c => `<option value="${esc(c.id)}">${esc(c.label)}</option>`).join('');
+  renderDict();
+}
+function renderDict() {
+  if (!dict) return;
+  const L = dict.search($('dictSearch').value, $('dictCat').value, 120);
+  $('dictList').innerHTML = L.map(m => `<button data-k="${esc(m.mot)}">${esc(m.mot)}</button>`).join('') || '<span class="small">Aucun mot</span>';
+}
+$('dictSearch').oninput = renderDict; $('dictCat').onchange = renderDict;
+$('dictList').onclick = e => { const k = e.target.dataset.k; if (k) showSign(dict.find(k)); };
+function showSign(m, i = 0) {
+  if (!m) return; popWord = m;
+  const v = m.v[i % m.v.length], vid = $('popVid');
+  vid.src = dict.url(v); vid.play().catch(() => {});
+  $('popCap').innerHTML = `<b>${esc(m.mot)}</b><small>Signe de ${esc(dict.author(v))}${m.v.length > 1 ? ` · <a href="#" data-i="${i + 1}">autre version</a>` : ''}</small>`;
+  $('vidPop').hidden = false;
+}
+$('popCap').onclick = e => { if (e.target.dataset.i) { e.preventDefault(); showSign(popWord, +e.target.dataset.i); } };
+const closePop = () => { $('vidPop').hidden = true; $('popVid').pause(); $('popVid').removeAttribute('src'); };
+$('popClose').onclick = closePop;
+$('vidPop').onclick = e => { if (e.target.id === 'vidPop') closePop(); };
+$('popLearn').onclick = () => {
+  const m = popWord; closePop(); if (!m) return;
+  renderVocab(); renderBase(); openSheet('learn');
+  $('learnText').value = m.mot; onLearnText();
+};
+// Pendant qu'on écrit le mot à apprendre : mots du dictionnaire proposés, et vidéo du signe de référence
+function onLearnText() {
+  const q = $('learnText').value.trim(), m = dict?.find(q), box = $('refBox');
+  if (dict && q && !m) {
+    const L = dict.search(q, '', 8);
+    $('suggest').innerHTML = L.map(x => `<button>${esc(x.mot)}</button>`).join('');
+  } else if (!q) renderSuggest();
+  else $('suggest').innerHTML = '';
+  if (!m) { box.hidden = true; $('refVid').pause(); return; }
+  showRef(m, 0);
+}
+function showRef(m, i) {
+  const v = m.v[i % m.v.length], vid = $('refVid');
+  if (vid.dataset.v !== v) { vid.dataset.v = v; vid.src = dict.url(v); }
+  vid.play().catch(() => {});
+  $('refCap').textContent = `Signe du dictionnaire (${dict.author(v)}) — faites-le à votre façon.`;
+  $('refSrc').innerHTML = m.v.length > 1 ? m.v.map((x, j) => `<button data-i="${j}" class="${j === i % m.v.length ? 'on' : ''}">${esc(dict.author(x))}</button>`).join('') : '';
+  $('refBox').hidden = false;
+}
+$('refSrc').onclick = e => { const i = e.target.dataset.i; if (i != null) showRef(dict.find($('learnText').value), +i); };
+$('learnText').addEventListener('input', onLearnText);
+
 function renderVocab() {
   $('vocabCount').textContent = vocab.length ? `(${vocab.length})` : '';
   $('vocab').innerHTML = vocab.length ? vocab.map(v => `<li data-id="${esc(v.id)}"><span>${esc(v.text)}</span><small>${v.samples.length} ex.</small><button data-a="more">+ exemple</button><button data-a="del" aria-label="Supprimer ${esc(v.text)}">Suppr.</button></li>`).join('')

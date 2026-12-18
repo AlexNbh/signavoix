@@ -114,3 +114,19 @@ summary{min-height:48px;display:flex;align-items:center;font-weight:700;cursor:p
 #spellBox button{min-width:44px;height:48px;border:0;border-radius:10px;background:#fff;color:#111;font-size:24px;font-weight:800}
 #spellBox small{opacity:.75;font-size:13px;width:100%}
 #btnSpell.on{background:#ffb547;color:#111}
+
+/* Dictionnaire LSF en vidéo */
+.ref{margin:10px 0 0;display:flex;gap:10px;align-items:center}
+.ref video,#popVid{background:#000;border-radius:12px}
+.ref video{width:150px;aspect-ratio:4/3;flex:none}
+.ref figcaption{font-size:14px;opacity:.85}
+.ref .chips button{min-height:30px;font-size:13px}
+#dictList{max-height:40vh;overflow:auto}
+#dictCat{max-width:40%}
+#vidPop{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:#000b;padding:16px}
+#vidPop[hidden]{display:none}
+#vidPop .pop-in{background:var(--card,#1d1f24);border-radius:18px;padding:14px;width:min(420px,100%)}
+#popVid{width:100%;aspect-ratio:4/3}
+#popCap{margin:8px 0;font-size:18px}
+#popCap small{display:block;opacity:.7;font-size:13px}
+#heard .hw{all:unset;cursor:pointer;text-decoration:underline dotted #ffb547 2px;text-underline-offset:4px}

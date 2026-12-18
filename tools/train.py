@@ -8,7 +8,7 @@ c'est la seule mesure honnête de ce que vivra un nouvel utilisateur.
 
 Usage : python train.py donnees_prefixe --out ../models --name "LSFB" --lang LSF --texts data/lsfb_textes.json
 """
-import argparse, json, numpy as np, torch, torch.nn as nn
+import argparse, json, os, numpy as np, torch, torch.nn as nn
 
 ap = argparse.ArgumentParser()
 ap.add_argument('data'); ap.add_argument('--out', default='models'); ap.add_argument('--name', default='Base')
@@ -16,6 +16,7 @@ ap.add_argument('--lang', default='LSF'); ap.add_argument('--texts', default=Non
 ap.add_argument('--epochs', type=int, default=30); ap.add_argument('--hidden', type=int, default=192)
 ap.add_argument('--test-frac', type=float, default=0.15); ap.add_argument('--f16', action='store_true')
 ap.add_argument('--no-aug', action='store_true', help='entraînement rapide : sans les variantes augmentées')
+ap.add_argument('--holdout', type=int, default=0, help='expérience : K signes jamais vus à l\'entraînement')
 ap.add_argument('--final', action='store_true', help='après évaluation, réentraîne sur tous les signeurs')
 a = ap.parse_args()
 torch.manual_seed(0); np.random.seed(0); torch.set_num_threads(4)
@@ -31,6 +32,10 @@ test_s = set(us[:max(1, int(len(us) * a.test_frac))])
 te = np.array([s in test_s for s in signers]) & ~aug
 tr = np.array([s not in test_s for s in signers])
 if a.no_aug: tr &= ~aug
+if a.holdout:
+    cand = [i for i, g in enumerate(labels) if g != '_FOND']; hr = np.random.default_rng(1); hr.shuffle(cand)
+    held = set(cand[:a.holdout]); tr &= ~np.isin(y, list(held)); te &= ~np.isin(y, list(held))
+    os.makedirs(a.out, exist_ok=True); json.dump(sorted(labels[i] for i in held), open(f'{a.out}/holdout.json', 'w'), ensure_ascii=False)
 split = f'par signeur ({len(test_s)} signeurs jamais vus sur {len(us)})'
 
 def chan(Z):  # [n, 2*N*DIM] (position puis vitesse, image par image) -> [n, 2*DIM, N]

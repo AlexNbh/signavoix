@@ -4,6 +4,7 @@ Une personne sourde ou malentendante scanne un QR code, signe devant la caméra 
 
 ## Ce que fait l'app
 - **Reconnaissance en direct**, jusqu'à 60 images par seconde : mains, buste et visage détaillé (MediaPipe, 478 points + expressions), lissage, découpage automatique des signes (pause courte ou mains baissées).
+- **Dictionnaire LSF française en vidéo** (1 093 signes) : le signe de référence s'affiche quand on apprend un mot ; en mode « Écouter », les mots entendus deviennent touchables et montrent leur signe.
 - **Épeler (bouton ABC)** : alphabet LSF lettre par lettre, le mot est dit quand la main se baisse ; une lettre corrigée devient un exemple de la main de la personne.
 - **Deux niveaux de vocabulaire** :
   1. *Signes personnels* : la personne apprend un signe en le faisant 3 fois. Ses signes passent en priorité.
@@ -33,4 +34,5 @@ Le script choisit tout seul des poids 8 bits ou 16 bits, selon ce qui préserve 
 - MediaPipe Tasks Vision et ses modèles (`vendor/`) : Google, licence Apache 2.0.
 - qrcode-generator (`vendor/qrcode.mjs`) : Kazuhiko Arase, licence MIT.
 - Modèle de l'alphabet LSF (`models/letters.json`, fonctions de calcul dans `spell.js`) : « Open LSF alphabet model » v0.1, Eliott Montagnon et Leonardo (CentraleSupélec), https://github.com/CodeEliott/lsf-alphabet, licence Apache 2.0.
+- Vidéos du dictionnaire (`videos/`, liste `models/lsf_fr_mots.json`) : jeu de données LSF_data (Hugging Face « Langue-des-signes-francaise/LSF_data », origine Laura Jauvert, LSF @ Éducation nationale, Elix — Signes de sens), licence MIT, réencodées en H.264 320 px ; liste des mots reprise du projet https://github.com/adja2023/French-Sign-Language. Outils : `tools/fr_lexique.mjs`, `tools/fr_dict.mjs`.
 - Corpus LSFB (pour le vocabulaire de base) : Université de Namur, licence CC BY-NC-SA 4.0. Un modèle entraîné sur ce corpus ne peut pas être utilisé commercialement et se partage sous la même licence.

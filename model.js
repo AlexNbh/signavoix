@@ -50,7 +50,7 @@ export async function loadBaseModel(url = 'models/base.json') {
     return [o, Tout];
   }
 
-  function forward(xflat) {
+  function forward(xflat, wantEmb = false) {
     // normalisation puis réorganisation [position|vitesse][temps][caractéristique] -> [canal][temps]
     let x = new Float32Array(2 * DIM * N);
     for (let part = 0; part < 2; part++) for (let t = 0; t < N; t++) for (let k = 0; k < DIM; k++) {
@@ -62,6 +62,7 @@ export async function loadBaseModel(url = 'models/base.json') {
       if (L.type === 'conv') { [x, T] = conv(L, x, T); continue; }
       const C = L.in / 2, pooled = new Float32Array(L.in); // moyenne et maximum dans le temps
       for (let c = 0; c < C; c++) { let s = 0, m = -Infinity; for (let t = 0; t < T; t++) { const v = x[c * T + t]; s += v; if (v > m) m = v; } pooled[c] = s / T; pooled[C + c] = m; }
+      if (wantEmb) return pooled; // empreinte du geste (avant la couche de décision)
       h = new Float32Array(L.out);
       for (let j = 0; j < L.out; j++) { let s = 0; const row = j * L.in; for (let i = 0; i < L.in; i++) s += L.W[row + i] * pooled[i]; h[j] = s * L.scale[j] + L.b[j]; }
     }
@@ -85,6 +86,12 @@ export async function loadBaseModel(url = 'models/base.json') {
       for (let j = 1; j < p.length; j++) { if (p[j] > p[a]) { b = a; a = j; } else if (b < 0 || p[j] > p[b]) b = j; }
       const top = [...p.keys()].sort((i, j) => p[j] - p[i]).slice(0, 5).map(i => ({ label: labels[i], p: p[i] }));
       return { label: labels[a], p: p[a], p2: b >= 0 ? p[b] : 0, top, pBg: lastBg };
+    },
+    // empreinte normalisée d'un geste : sert à reconnaître des signes que le modèle n'a jamais appris
+    // (dictionnaire de LSF française, signes personnels) en les comparant à un exemple de référence
+    embed(seq, { leftHanded = false } = {}) {
+      const e = forward(modelInput(leftHanded ? seq.map(mirrorFrame) : seq), true);
+      let n = 0; for (const v of e) n += v * v; n = 1 / Math.sqrt(n || 1); return e.map(v => v * n);
     },
     probs: x => forward(x), // pour les tests
     setHidden(gloss, off) { off ? hidden.add(gloss) : hidden.delete(gloss); localStorage.setItem('sv_baseHidden', JSON.stringify([...hidden])); },

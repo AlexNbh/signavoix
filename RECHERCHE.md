@@ -35,3 +35,16 @@ Veille pour améliorer SignaVoix : ce qui a été cherché, trouvé, et ce qu'on
 Les points ne sont identiques que sur 272 images sur 712 : le moteur a changé. Les temps absolus sont ceux d'un serveur sans carte graphique ; un téléphone, lui, utilise sa carte graphique.
 
 **Décision** : **pas de mise à jour**. La 1.4.0 est un peu plus lente et trouve moins de mains ici. Les signes appris sont gardés en points bruts : un changement de moteur ne les effacerait pas, mais il pourrait les rendre moins bien reconnus. À refaire avec la version suivante, ou sur un vrai téléphone.
+
+## 18/12/2026, 13 h 52 UTC : ce que les personnes sourdes attendent (et redoutent) de ces outils
+**Cherché** : avis et études de la communauté sourde sur les outils de reconnaissance et de traduction de la langue des signes ; applications françaises proches.
+
+**Trouvé**
+- Enquête mondiale « Nothing about us without us » ([arXiv 2512.08839](https://arxiv.org/html/2512.08839)) et dossier de Northeastern University (mars 2026, [article](https://news.northeastern.edu/2026/03/19/sign-language-technology-skepticism/)) : **scepticisme répandu**. Ce qui est reproché : des outils faits *sans* les personnes sourdes, qui appauvrissent la langue, et qui prétendent remplacer les interprètes. Ce qui est attendu : conception menée avec ou par des personnes sourdes, données de qualité, « un outil, pas un remplaçant ». Une étude CHI 2026 sur des créateurs sourds ([arXiv 2602.10235](https://arxiv.org/html/2602.10235v1)) va dans le même sens, ainsi que l'étude de 2023 de Microsoft Research sur la communauté sourde aux États-Unis ([lien](https://microsoft.com/en-us/research/?p=979521)).
+- En France : Rogervoice (sous-titrage des appels), Acceo (visio-interprétation LSF), Elix (dictionnaire de 13 500 signes), SignEveil (apprentissage avec un avatar). Aucune application de reconnaissance de la LSF avec des avis de personnes sourdes n'a été trouvée : SignaVoix comble un vide, avec les précautions ci-dessus ([veille INSEI, avril 2026](https://www.insei.fr/sites/default/files/inline-fles/Bulletin%20de%20veille%20Sourds_Malentendants%20n%C2%B096%20-%20avril%202026.pdf)).
+
+**Ce qui conforte nos choix** : l'app apprend la façon de signer de la personne (elle ne lui impose pas une norme), se tait plutôt que de se tromper, et la collecte se fait avec un accord explicite.
+
+**Fait** : deux principes ajoutés à CONTRIBUTING.md (« un outil, pas un remplaçant d'interprète » ; « rien sur nous sans nous »).
+
+**À proposer à l'utilisateur** : faire tester l'app par quelques personnes sourdes en plus de son ami (association locale) avant d'ouvrir la collecte, et les associer aux choix.

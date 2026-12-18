@@ -30,6 +30,8 @@ Il faut Node 18+ et Playwright avec Chromium. Les tests injectent des gestes et 
 | `tools/` | extraction de points, entraînement, construction des listes |
 
 ## Principes
+- **Un outil, pas un remplaçant d'interprète.** Pour un rendez-vous médical, juridique ou administratif, un interprète LSF reste la bonne réponse ; SignaVoix sert au quotidien, quand il n'y en a pas.
+- **Rien sur nous sans nous.** Les décisions importantes (vocabulaire, voix, ce qui est dit automatiquement, collecte de données) se prennent avec des personnes sourdes, pas seulement pour elles.
 - **Tout reste sur le téléphone.** Aucune image, aucun geste n'est envoyé. Une évolution qui enverrait des données doit être facultative, expliquée et soumise à un accord explicite (la surdité est une donnée de santé au sens du RGPD).
 - **Mieux vaut se taire que se tromper.** Parler à la place de quelqu'un engage : en cas de doute, l'app propose des mots à toucher.
 - **Ne jamais faire refaire ses signes à la personne.** Les exemples sont gardés en points bruts : un changement de calcul se fait en recalculant.

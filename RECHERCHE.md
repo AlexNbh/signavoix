@@ -213,3 +213,15 @@ La seule protection valable dans les deux cas, c'est **l'export**.
 | + angles ×8 | 5 | 13 | 15 |
 
 **Conclusion** : le gain va dans le bon sens mais reste **trop faible pour être significatif**. Passer de 3 à 6 réussites sur 88, c'est dans le bruit de la mesure. **Rien n'a été mis en ligne.** À retester sur ce qui compte vraiment, les signes appris par la personne elle-même, quand on aura de vraies séances de ton ami.
+
+## 18/12/2026, 22 h 52 UTC : volume téléchargé (forfait mobile)
+
+**Cherché** : combien l'app coûte en données mobiles, et si les modèles sont téléchargés deux fois à la première visite (une fois par la page, une fois par le service worker).
+
+**Mesuré sur le site en ligne** :
+- **1re visite : 18,2 Mo.** L'essentiel vient de quatre fichiers : le modèle des mains (5,9 Mo), le buste (5,0 Mo), le visage (3,3 Mo) et le moteur WebAssembly (2,9 Mo).
+- Aucun doublon : le service worker réutilise ce que la page a déjà reçu.
+- **2e visite : environ 0 Mo.** Tout sort du cache.
+- Tous les fichiers texte (JS, JSON, liste de mots) sont bien compressés par GitHub Pages.
+
+**Conclusion** : pas de gaspillage à corriger, rien de modifié. Les 18 Mo sont le minimum tant qu'on garde ces trois modèles. Seule piste : charger le modèle du visage plus tard, mais il sert à distinguer bonjour de merci ; à ne pas faire. À dire à ton ami : ouvrir l'app une première fois en Wi-Fi.

@@ -140,3 +140,4 @@ summary{min-height:48px;display:flex;align-items:center;font-weight:700;cursor:p
 #colList small{opacity:.7}
 .check input{flex:none}
 label.check[hidden]{display:none}
+#frameHint{position:absolute;top:64px;left:50%;transform:translateX(-50%);z-index:5;margin:0;max-width:88vw;padding:8px 14px;border-radius:12px;background:#ffb547;color:#241500;font-weight:700;text-align:center}

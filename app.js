@@ -711,6 +711,7 @@ function process(res, t, src) {
     return L.map((p, k) => ({ x: F[k * 3].f(p.x, t), y: F[k * 3 + 1].f(p.y, t), z: F[k * 3 + 2].f(p.z, t) }));
   });
   draw(slots, pose); prevSlots = slots;
+  frameHint(framing(pose, slots, aspect), t);
   const body = bodyFrame(pose, slots.filter(Boolean), aspect);
   const present = slots.some(L => L && !isResting(L, body));
   let feat = null;
@@ -721,6 +722,28 @@ function process(res, t, src) {
   }
   if (spelling && speller) { spellFrame(slots, aspect, t); return; }
   onFrame(feat, present, t);
+}
+
+// Guide de cadrage : la position d'un signe se mesure par rapport aux épaules et au visage.
+// S'ils sortent du cadre, la reconnaissance se trompe : on le dit, simplement, au lieu de se tromper en silence.
+function framing(pose, slots, aspect) {
+  const hands = slots.some(Boolean);
+  if (!pose) return hands ? 'Reculez un peu : on doit voir vos épaules' : null;
+  const ls = pose[11], rs = pose[12], sw = Math.abs(ls.x - rs.x);
+  const out = p => p.x < 0.02 || p.x > 0.98 || p.y < 0.02 || p.y > 0.98;
+  if (sw > 0.75 || out(ls) || out(rs)) return 'Reculez un peu : on doit voir vos deux épaules';
+  if (pose[0].y < 0.04) return 'Baissez un peu le téléphone : le haut de la tête est coupé';
+  if (sw < 0.16) return 'Approchez-vous un peu de la caméra';
+  return null;
+}
+// affiché si le problème dure plus de 1,2 s, pendant 6 s au plus, puis pas avant 30 s : aider sans harceler
+let hintMsg = null, hintSince = 0, hintShown = -1e9;
+function frameHint(msg, t) {
+  if (msg !== hintMsg) { hintMsg = msg; hintSince = t; }
+  if (hintMsg && t - hintSince > 1200 && t - hintShown > 30000) hintShown = t;
+  const show = !!hintMsg && t - hintShown < 6000;
+  const el = $('frameHint'); if (el.hidden === !show && (!show || el.textContent === hintMsg)) return;
+  el.hidden = !show; if (show) el.textContent = hintMsg;
 }
 
 const BONES = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
@@ -1054,6 +1077,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 
 // Accès pour les tests
 window.__sv = {
+  framing,
   classify, resample, dtw, onFrame, vocab: () => vocab, settings, spellFrame: (s, a, t) => spellFrame(s, a, t), speller: () => speller,
   // tests : traite une image fixe comme si elle venait de la caméra, à l'instant t (ms)
   stop() { running = false; },

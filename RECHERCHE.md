@@ -48,3 +48,18 @@ Les points ne sont identiques que sur 272 images sur 712 : le moteur a changé. 
 **Fait** : deux principes ajoutés à CONTRIBUTING.md (« un outil, pas un remplaçant d'interprète » ; « rien sur nous sans nous »).
 
 **À proposer à l'utilisateur** : faire tester l'app par quelques personnes sourdes en plus de son ami (association locale) avant d'ouvrir la collecte, et les associer aux choix.
+
+## 18/12/2026, 14 h 52 UTC : projets GitHub récents, et guide de cadrage ajouté
+**Cherché** : dépôts GitHub actifs depuis juin 2026 sur la LSF et la reconnaissance de signes dans le navigateur.
+
+**Trouvé**
+- **SignBridge** (app iPhone gratuite, hors ligne, de Mehdi Desmartin ; [site](https://signbridge-app.com/), [dépôt du site](https://github.com/mdesmartin/signbridge-site)) : reconnaît des signes LSF et affiche une phrase associée, lue à voix haute, en particulier pour les urgences (« J'ai mal ici », « Je voudrais voir un docteur »). Code de l'app non public. Idée reprise : **un guide de cadrage** pour aider la personne à bien se placer.
+- **obs-sign-language-subtitles** ([dépôt](https://github.com/Royalxm/obs-sign-language-subtitles), MIT) : sous-titres en direct pour les personnes sourdes qui font des diffusions en direct, par DTW sur les points des mains, signes appris par la personne (5 répétitions), alphabet. Même constat que nous : « il n'existe pas de jeu de données public de LSF signe par signe, chacun signe différemment, enregistrer ses propres signes est ce qui marche ».
+- CodeEliott/lsf-alphabet toujours actif (déjà utilisé). Plusieurs petits projets étudiants sur la LSF (GRU, MediaPipe), sans données ni résultats réutilisables.
+
+**Fait : guide de cadrage.** Quand les épaules sortent du cadre, que la personne est trop près ou trop loin, ou que le haut de la tête est coupé, un message court s'affiche en haut de l'écran. Il n'apparaît que si le problème dure plus de 1,2 s, reste au plus 6 s, et ne revient pas avant 30 s. La position d'un signe se mesure par rapport aux épaules : un buste mal cadré fausse la reconnaissance.
+
+**Mesuré** :
+- 0 fausse alerte sur 3 362 images bien cadrées (57 vidéos du dictionnaire) ;
+- les 5 cas de mauvais cadrage sont bien détectés (`tests/cadrage.test.js`) ;
+- toute la suite de tests passe.

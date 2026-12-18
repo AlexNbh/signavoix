@@ -36,6 +36,14 @@ Les fichiers de contribution (bouton « Fichier ») s'utilisent de la même faç
 
 Remplacer `models/base.*` seulement si le nouveau modèle fait mieux que l'actuel sur des personnes jamais vues.
 
+## Qui peut être responsable des données ?
+Le RGPD impose d'afficher l'**identité** et un **contact** du responsable des données avant de demander l'accord : la collecte ne peut pas être anonyme de ce côté-là. Trois possibilités :
+1. **Une association loi 1901** créée pour le projet : c'est son nom et une adresse générique (ex. contact@…) qui sont affichés, pas ceux d'une personne ; elle porte aussi la responsabilité juridique.
+2. **Un laboratoire ou une association existante** (recherche sur la langue des signes, association de personnes sourdes) qui accepte d'être responsable : il a souvent déjà un délégué à la protection des données et un comité d'éthique.
+3. **Une personne**, à son nom (déconseillé si elle ne souhaite pas être visible).
+
+Sans responsable, la collecte reste fermée : l'app propose seulement de préparer un fichier que la personne garde. Rien n'est transmis, donc aucun responsable n'est nécessaire.
+
 ## RGPD : à faire AVANT d'ouvrir la collecte
 Les points du visage et des mains, associés au fait de signer, peuvent révéler qu'une personne est sourde : c'est une **donnée de santé** (article 9 du RGPD). La base légale est le **consentement explicite** : c'est ce que fait l'écran « Partager mes signes » (deux cases à cocher, rien de coché par défaut, texte clair, retrait possible à tout moment).
 

@@ -1,0 +1,19 @@
+<!DOCTYPE html><html><body><script type="module">
+const q = new URLSearchParams(location.search), V = q.get('v');
+const { FilesetResolver, HandLandmarker, PoseLandmarker } = await import(`./${V}/vision_bundle.mjs`);
+const fs = await FilesetResolver.forVisionTasks(`./${V}/wasm`);
+const hand = await HandLandmarker.createFromOptions(fs, { baseOptions: { modelAssetPath: './v010/hand_landmarker.task', delegate: 'CPU' }, runningMode: 'VIDEO', numHands: 2 });
+const pose = await PoseLandmarker.createFromOptions(fs, { baseOptions: { modelAssetPath: './v010/pose_landmarker_lite.task', delegate: 'CPU' }, runningMode: 'VIDEO' });
+const files = JSON.parse(q.get('f')); let n = 0, th = 0, tp = 0, hands = 0, t = 0; const pts = [];
+for (const f of files) {
+  const vid = document.createElement('video'); vid.src = 'videos/' + f + '.mp4'; vid.muted = true; await vid.play().catch(() => {}); vid.pause();
+  await new Promise(r => vid.readyState >= 2 ? r() : vid.onloadeddata = r);
+  for (let s = 0; s < vid.duration; s += 0.08) {
+    vid.currentTime = s; await new Promise(r => vid.onseeked = r);
+    t += 40; let a = performance.now(); const h = hand.detectForVideo(vid, t); th += performance.now() - a;
+    a = performance.now(); pose.detectForVideo(vid, t); tp += performance.now() - a;
+    n++; hands += h.landmarks.length; pts.push(h.landmarks.map(L => L[8].x.toFixed(3) + ',' + L[8].y.toFixed(3)).join('|'));
+  }
+}
+window.res = { n, mainMs: +(th / n).toFixed(2), buste_ms: +(tp / n).toFixed(2), mainsParImage: +(hands / n).toFixed(3), pts };
+</script></body></html>

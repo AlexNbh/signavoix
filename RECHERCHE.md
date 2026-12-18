@@ -22,3 +22,16 @@ Veille pour améliorer SignaVoix : ce qui a été cherché, trouvé, et ce qu'on
 **Décision** : rien n'est changé sur le site cette heure-ci.
 - À faire : comparer 0.10.21 et 1.4.0 (temps par image, points détectés sur les vidéos du dictionnaire) avant toute mise à jour ; une mise à jour du moteur doit être vérifiée sur un vrai iPhone.
 - À proposer à l'utilisateur : demander l'accès au signaire LSF de 2 000 signes.
+
+## 18/12/2026, 12 h 52 UTC : MediaPipe 1.4.0 mesuré, pas de mise à jour
+**Mesuré** : la version actuelle (0.10.21) contre la 1.4.0, avec les mêmes modèles (mains, buste), sur 712 images de 20 vidéos du dictionnaire (Laura Jauvert), dans Chromium, sur le processeur (deux passages chacun). Outil : `tools/bench/mediapipe.js`.
+
+| | 0.10.21 (actuelle) | 1.4.0 |
+|---|---|---|
+| temps par image, mains | 117 et 122 ms | 139 et 133 ms (≈ +14 %) |
+| temps par image, buste | 42 et 44 ms | 46 et 44 ms |
+| mains trouvées par image | 1,080 | 1,003 (≈ 7 % de mains en moins) |
+
+Les points ne sont identiques que sur 272 images sur 712 : le moteur a changé. Les temps absolus sont ceux d'un serveur sans carte graphique ; un téléphone, lui, utilise sa carte graphique.
+
+**Décision** : **pas de mise à jour**. La 1.4.0 est un peu plus lente et trouve moins de mains ici. Les signes appris sont gardés en points bruts : un changement de moteur ne les effacerait pas, mais il pourrait les rendre moins bien reconnus. À refaire avec la version suivante, ou sur un vrai téléphone.

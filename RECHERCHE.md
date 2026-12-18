@@ -63,3 +63,27 @@ Les points ne sont identiques que sur 272 images sur 712 : le moteur a changé. 
 - 0 fausse alerte sur 3 362 images bien cadrées (57 vidéos du dictionnaire) ;
 - les 5 cas de mauvais cadrage sont bien détectés (`tests/cadrage.test.js`) ;
 - toute la suite de tests passe.
+
+## 18/12/2026, 15 h 52 UTC : transcription de l'interlocuteur sans envoyer sa voix
+
+**Cherché** : où part la voix de la personne entendante quand on appuie sur « Écouter ». Existe-t-il une reconnaissance vocale sur l'appareil, depuis une page web ?
+
+**Trouvé** :
+- Chrome 139 et plus : la reconnaissance vocale peut tourner sur l'appareil. Elle utilise `SpeechRecognition.available()`, `install()` et `processLocally`, avec un pack d'environ 60 Mo par langue. Sources : [MDN processLocally](https://developer.mozilla.org/docs/Web/API/SpeechRecognition/processLocally), [MDN available()](https://developer.mozilla.org/docs/Web/API/SpeechRecognition/available_static), [Intent to Ship](https://groups.google.com/a/chromium.org/g/blink-dev/c/VNOok2dbmHM).
+- Ce mode a été désactivé sur ChromeOS parce qu'il était incomplet. Brave signale aussi un `install()` qui ne se termine jamais ([brave-browser#55414](https://github.com/brave/brave-browser/issues/55414)).
+- Une option `quality` est en discussion (mai 2026).
+- Safari (iPhone) : pas d'`available()`. `webkitSpeechRecognition` n'offre aucune garantie de traitement local ([Addpipe](https://blog.addpipe.com/apple-speechanalyzer-api/)).
+
+**Intérêt** : réel. Aujourd'hui, la voix de l'interlocuteur part chez Google ou Apple (c'est indiqué dans `confidentialite.html`). En local, elle resterait sur le téléphone et la transcription marcherait sans réseau.
+
+**Fait** :
+- Implémenté sur la branche `essai-transcription-locale`, **non mise en ligne** :
+  - un bouton « Transcrire sans envoyer la voix » qui installe le français ;
+  - la mention « transcrit sur ce téléphone » ;
+  - un retour au service du navigateur en cas d'erreur ;
+  - le test `ecoute-locale.test.js`, avec une fausse API.
+- Le test avec la fausse API passe.
+
+**Pourquoi ce n'est pas en ligne** : dans le Chromium 158 de test, sans interface, appeler `available()` ou `start()` avec `processLocally` **fait planter la page**. La reconnaissance vocale classique, elle, ne plante pas. C'est sans doute lié à ce Chromium de test, mais je ne peux pas le vérifier sur un vrai téléphone. Or un plantage en pleine conversation serait pire que le gain.
+
+**À faire** : essayer cette branche sur un vrai Chrome Android. Si ça marche, la fusionner en gardant l'appel derrière un geste de l'utilisateur, jamais au chargement.

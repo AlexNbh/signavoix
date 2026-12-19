@@ -367,3 +367,14 @@ Un recensement liste 120 jeux de données dans 35 langues des signes ([arXiv 251
 - Deux cas fréquents ont maintenant un message clair : aucune caméra trouvée ; caméra déjà utilisée par une autre appli (visio, appareil photo).
 
 **Testé** avec `tests/camera-refusee.test.js` (refus simulé) : le message reste affiché après la fin du chargement. Toute la suite de tests passe. Un essai `bouche-menton` a donné une fois 39 sur 40, puis 40 sur 40 deux fois de suite : c'est un aléa de minutage du navigateur de test, sans lien avec ce changement.
+
+## 19/12/2026, 07 h 52 UTC : l'app marche-t-elle vraiment sans réseau ?
+
+**Cherché** : vérifier sur le site en ligne la promesse « l'app s'ouvre même sans réseau après la première visite ». C'est utile dans un sous-sol, un hôpital ou à l'étranger.
+
+**Mesuré** (Chromium, site en ligne) : une première visite, puis passage hors ligne et rechargement.
+- **Elle démarre hors ligne en 0,6 s**, sans aucune erreur : caméra, moteur, vocabulaire de base, alphabet et liste de mots.
+- 33 fichiers sont en cache.
+- Seules les **vidéos du dictionnaire** (23 Mo) ne sont pas gardées hors ligne. C'est un choix fait pour ne pas surcharger le téléphone ; le reste du dictionnaire (recherche, mots) marche.
+
+**Conclusion** : rien à corriger. Une idée pour plus tard : garder hors ligne les vidéos des signes **déjà consultés**, pour que ceux qui ont servi une fois restent visibles sans réseau. À faire seulement si ton ami en a besoin, car Safari ne lit pas bien les vidéos servies par le service worker (requêtes Range).

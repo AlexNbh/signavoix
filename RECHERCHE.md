@@ -627,3 +627,24 @@ On a ensuite comparé deux façons de refuser davantage : filtrer par la probabi
 | 1re visite, réseau 1,5 Mbit/s, lien urgence | environ 100 s (calcul : 18,2 Mo à télécharger d'abord) | « Appelez les secours, le 112 » dit 3,6 s après l'ouverture de la page |
 
 La suite complète passe.
+
+## 19/12/2026, 21 h 52 UTC : abréviations tapées au clavier
+
+**Constat** : le clavier « Taper pour dire » est souvent utilisé comme un SMS (« Bjr, j'ai RDV svp »). Or les voix du téléphone lisent ces abréviations lettre par lettre, ou les écorchent (« R D V », « B J R »). La personne sourde ne peut pas s'en rendre compte, puisqu'elle n'entend pas le résultat.
+
+**Fait (mis en ligne)** : `parle.js` développe une trentaine d'abréviations courantes, **seulement pour la voix**. Le texte affiché à l'écran reste celui qui a été tapé. Exemples :
+- svp, stp, rdv, bjr, bsr, slt ;
+- mrc, dsl, bcp, pk, qd, tjrs, auj ;
+- pb, tkt, jsp, mtn, qqn, qqch, dac, a+.
+
+**Liste volontairement prudente.** Sont exclus les termes ambigus :
+- « AVC » (accident vasculaire cérébral, et non « avec »), important en contexte médical ;
+- « ds », « pr », « cv », « pq », « vs » ;
+- « PK » en capitales (point kilométrique) reste intact.
+
+**Mesuré** avec `tests/abreviations.test.js` :
+- « Bjr, j'ai RDV à 14h svp, dsl » est dit « bonjour, j'ai rendez-vous à 14h s'il vous plaît, désolé », et affiché tel que tapé.
+- Sur le lexique français de l'app (40 000 mots les plus fréquents), seuls 3 mots sont modifiés : svp, stp et rdv, qui y figurent justement en tant qu'abréviations. Aucun vrai mot n'est donc déformé.
+- La suite complète passe.
+
+**Limite** : l'effet sur la prononciation dépend de la voix du téléphone. Certaines voix développent peut-être déjà « svp » d'elles-mêmes ; ici, c'est garanti pour toutes.

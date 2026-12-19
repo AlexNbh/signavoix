@@ -7,6 +7,7 @@ import { loadSpeller } from './spell.js';
 import { rawFrame, resampleRaw, encodeRaw, sampleFromRaw } from './raw.js';
 import { kvGet, kvSet, kvDel, writer } from './kv.js';
 import { rankVoices } from './voices.js';
+import { forSpeech } from './parle.js';
 import { loadDict } from './dict.js';
 import { loadWords } from './words.js';
 import { loadContext } from './ctx.js';
@@ -140,7 +141,7 @@ function speak(text, { interrupt = false } = {}) {
   if (interrupt) synth.cancel();
   // Chrome Android peut rester « en pause » après une mise en veille
   if (synth.paused) synth.resume();
-  const u = new SpeechSynthesisUtterance(text);
+  const u = new SpeechSynthesisUtterance(forSpeech(text)); // « RDV » dit « rendez-vous » ; le texte affiché ne change pas
   const v = voices[+$('voiceSel').value];
   if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'fr-FR';
   u.pitch = settings.pitch; u.rate = settings.rate; u.volume = 1;

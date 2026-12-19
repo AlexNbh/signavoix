@@ -289,7 +289,34 @@ async function startCamera() {
 }
 
 let wakeLock;
-async function keepAwake() { try { wakeLock = await navigator.wakeLock?.request('screen'); } catch {} }
+// Écran allumé pendant qu'on signe (sinon l'iPhone se verrouille après 30 s sans toucher l'écran).
+// Si le système relâche le verrou (économie d'énergie…), on le reprend, 3 fois par minute au plus.
+// S'il est impossible à tenir, on explique une fois comment régler le verrouillage automatique.
+let wakeRetries = [];
+function iosVersion() { const m = /(?:iPhone|iPad|iPod).*? OS (\d+)_(\d+)/.exec(navigator.userAgent); return m ? +m[1] + m[2] / 100 : 0; }
+function wakeLockUnusable() {
+  if (!navigator.wakeLock) return true;
+  const ios = iosVersion(), standalone = navigator.standalone || matchMedia?.('(display-mode: standalone)').matches;
+  return !!(ios && standalone && ios < 18.04); // bug WebKit 254545 : sans effet dans les applis d'écran d'accueil avant iOS 18.4
+}
+function awakeTip() {
+  if (ls.getItem('sv_awakeTip')) return;
+  const el = $('awakeTip'); if (!el) return;
+  el.querySelector('span').textContent = iosVersion()
+    ? 'Pour que l\'écran ne s\'éteigne pas pendant que vous signez : Réglages › Luminosité et affichage › Verrouillage automatique › Jamais (pensez à le remettre après).'
+    : 'Pour que l\'écran ne s\'éteigne pas pendant que vous signez, allongez la mise en veille de l\'écran dans les réglages du téléphone.';
+  el.hidden = false;
+}
+async function keepAwake() {
+  if (wakeLockUnusable()) { awakeTip(); return; }
+  try {
+    wakeLock = await navigator.wakeLock.request('screen');
+    wakeLock.addEventListener?.('release', () => {
+      const now = Date.now(); wakeRetries = wakeRetries.filter(t => now - t < 60000);
+      if (running && document.visibilityState === 'visible' && wakeRetries.length < 3) { wakeRetries.push(now); setTimeout(keepAwake, 1000); }
+    });
+  } catch { awakeTip(); }
+}
 document.addEventListener('visibilitychange', async () => {
   if (document.visibilityState === 'visible' && running) {
     keepAwake();
@@ -1137,6 +1164,7 @@ $('baseList').onclick = e => {
 };
 $('vibrate').onchange = e => { settings.vibrate = e.target.checked; saveSettings(); };
 $('diag').onchange = e => { settings.diag = e.target.checked; saveSettings(); };
+$('awakeTip').querySelector('button').onclick = () => { $('awakeTip').hidden = true; ls.setItem('sv_awakeTip', '1'); };
 $('voiceSel').onchange = e => { settings.voiceURI = voices[+e.target.value]?.voiceURI || ''; saveSettings(); };
 $('testVoice').onclick = () => speak('Bonjour, je suis votre voix. Enchanté.', { interrupt: true });
 if (!navigator.vibrate) $('vibrate').closest('label').hidden = true; // iPhone
@@ -1196,6 +1224,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 
 // Accès pour les tests
 window.__sv = {
+  wakeLockUnusable,
   voices: () => voices.map(v => v.name),
   framing, tooDark: (src, t) => tooDark(src, t), calls, saveVocab, kvGet, backupState, renderVocab: () => renderVocab(),
   classify, resample, dtw, onFrame, vocab: () => vocab, settings, spellFrame: (s, a, t) => spellFrame(s, a, t), speller: () => speller,

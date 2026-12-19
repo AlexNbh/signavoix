@@ -147,3 +147,5 @@ label.check[hidden]{display:none}
 #quickList .sos a{color:#ffb547;font-weight:700}
 .cam-err{color:#ffb547;font-weight:700;font-size:15px}
 .cam-err:empty{display:none}
+#awakeTip{position:absolute;top:120px;left:50%;transform:translateX(-50%);z-index:5;margin:0;width:88vw;max-width:520px;padding:10px 12px;border-radius:12px;background:#1d2733;color:#fff;font-size:15px;line-height:1.35;box-shadow:0 4px 14px #0006}
+#awakeTip button{margin-left:6px;padding:4px 12px;border-radius:8px;border:0;background:#4da3ff;color:#001a33;font-weight:700}

@@ -475,3 +475,29 @@ Si la personne a déjà choisi une voix, son choix est gardé.
 **Mesuré** avec `tests/voix-choix.test.js`, sur 5 listes imitées (iPhone, iPhone avec Audrey améliorée, Android France, Android Belgique, Edge) : bonne voix choisie **1 fois sur 5 avant, 5 fois sur 5 maintenant**. La suite complète passe.
 
 **Limite** : ces listes sont imitées. Les noms exacts varient selon la version du téléphone, et rien n'a été vérifié sur un vrai appareil. Le classement repose donc sur des règles générales (région, nom), pas sur des noms exacts.
+
+## 19/12/2026, 14 h 52 UTC : l'écran qui s'éteint pendant qu'on signe
+
+**Cherché** : sur iPhone, le verrouillage automatique coupe l'écran après 30 s sans toucher, par défaut. Or on ne touche pas l'écran quand on signe. L'API Screen Wake Lock (que SignaVoix utilise déjà) est-elle fiable ?
+
+**Trouvé** :
+- [WebKit 254545](https://bugs.webkit.org/show_bug.cgi?id=254545) : le verrou d'écran ne faisait **rien** dans les applis ajoutées à l'écran d'accueil. Corrigé seulement dans iOS 18.4 ([notes de Safari 18.4](https://developer.apple.com/documentation/safari-release-notes/safari-18_4-release-notes)). Or c'est justement le mode conseillé pour protéger les signes appris (voir 18/12, 18 h 52).
+- [WebKit 255363](https://bugs.webkit.org/show_bug.cgi?id=255363) : le verrou peut ne pas revenir après un passage par l'écran d'accueil. SignaVoix le redemandait déjà au retour.
+- De façon générale, le système peut relâcher le verrou de lui-même (mode économie d'énergie, batterie faible). SignaVoix ne le reprenait pas.
+
+**Fait (mis en ligne)** :
+- Si le système relâche le verrou pendant l'utilisation, l'app le reprend 1 s plus tard (3 fois par minute au plus, pour ne pas boucler).
+- Quand le verrou ne peut pas marcher (iPhone avant 18.4 en appli d'écran d'accueil, ou navigateur sans l'API), un conseil s'affiche **une seule fois** : « Réglages › Luminosité et affichage › Verrouillage automatique › Jamais (pensez à le remettre après) ». Il se ferme avec « OK » et ne revient plus.
+
+**Mesuré** avec `tests/ecran-allume.test.js` (verrou simulé) :
+
+| Situation | Avant | Après |
+|---|---|---|
+| Android, verrou relâché | pas repris | repris |
+| iPhone 17.5, écran d'accueil | rien (verrou sans effet, et pas de conseil) | conseil |
+| iPhone 18.4, écran d'accueil | verrou | verrou, sans conseil inutile |
+| sans API | rien | conseil |
+
+La suite complète passe.
+
+**Écarté** : la vidéo invisible en boucle (méthode NoSleep.js) pour forcer l'écran allumé sur les anciens iPhone. Son effet réel sur iOS récent est incertain, et il est invérifiable sans appareil.

@@ -1056,7 +1056,7 @@ const place = PLACES[params.get('lieu')] ? params.get('lieu') : 'general';
 function renderQuick() {
   $('placeName').textContent = PLACES[place].n;
   const own = vocab.map(v => v.text);
-  const block = (title, list) => list.length ? `<h4>${title}</h4>` + list.map(p => `<button>${esc(p)}</button>`).join('') : '';
+  const block = (title, list) => list.length ? `<h3>${title}</h3>` + list.map(p => `<button>${esc(p)}</button>`).join('') : '';
   // L'urgence est toujours proposée (en tête si le QR code est celui d'un lieu d'urgence, sinon en bas)
   const urg = block('Urgence', PLACES.urgence.p) + '<p class="small sos">Pour joindre vous-même les secours : <a href="sms:114">SMS au 114</a> ou l\'appli <a href="https://www.urgence114.fr" target="_blank" rel="noopener">Urgence 114</a> (visio en LSF, tchat), gratuit, jour et nuit.</p>';
   $('quickList').innerHTML = (place === 'urgence' ? urg : place !== 'general' ? block(PLACES[place].n.replace('· ', ''), PLACES[place].p) : '') + block('Essentiel', PLACES.general.p) + block('Mes signes', own) + (place !== 'urgence' ? urg : '');

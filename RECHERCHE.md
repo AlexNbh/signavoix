@@ -345,3 +345,13 @@ Un recensement liste 120 jeux de données dans 35 langues des signes ([arXiv 251
 - Contre : 60 à 75 Mo de plus, soit quatre fois l'app actuelle. Un délai avant chaque phrase sur un téléphone d'entrée de gamme. Et le contournement du bouton silencieux de l'iPhone serait à refaire.
 
 **Décision** : rien de modifié cette nuit, car ce n'est pas « peu risqué ». C'est à proposer à l'utilisateur : une voix Piper **en option**, téléchargée seulement si la personne le choisit, la voix du système restant par défaut. Avant cela, il faudra mesurer le délai de la première phrase sur un vrai téléphone.
+
+## 19/12/2026, 05 h 52 UTC : audit d'accessibilité automatique (axe-core)
+
+**Cherché** : les défauts d'accessibilité détectables automatiquement (contrastes, libellés, titres, rôles ARIA), avec [axe-core](https://github.com/dequelabs/axe-core) 4 (MPL 2.0, utilisé seulement pour le test, rien d'ajouté à l'app). L'audit a porté sur l'accueil, l'écran caméra et les 4 panneaux (réglages, phrases rapides, apprendre, partager).
+
+**Trouvé** : **un seul défaut** dans les phrases rapides, `heading-order` : on passait d'un titre de niveau 2 à des titres de niveau 4, ce qui gêne la navigation par titres des lecteurs d'écran (utiles aux personnes sourdaveugles).
+
+**Fait (mis en ligne)** : ces titres passent au niveau 3. Résultat : **0 défaut** sur les 6 écrans. Toute la suite de tests passe.
+
+**Limite** : un audit automatique ne remplace pas un essai réel avec VoiceOver ou TalkBack et une personne qui s'en sert.

@@ -78,7 +78,7 @@ output{color:var(--acc);font-weight:400;margin-left:6px}
 #vocab li button{min-height:40px;padding:0 12px;font-size:14px}
 .qgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .qgrid button{min-height:64px;text-align:left;justify-content:flex-start;padding:8px 12px;line-height:1.2}
-.qgrid h4{grid-column:1/-1;margin:10px 0 0;color:var(--mute);font-size:14px;font-weight:400}
+.qgrid h3{grid-column:1/-1;margin:10px 0 0;color:var(--mute);font-size:14px;font-weight:400}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 #baseList{list-style:none;padding:0;margin:8px 0 0}
 #baseList li{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #ffffff18}

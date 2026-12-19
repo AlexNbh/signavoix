@@ -8,7 +8,7 @@ const { chromium } = require('playwright');
   const look = async q => {
     await p.goto((process.env.BASE || 'http://localhost:8765/') + 'index.html' + q); await p.waitForFunction(() => window.__sv, null, { timeout: 60000 });
     await p.evaluate(() => document.getElementById('btnQuick').click());
-    return p.evaluate(() => { const h = [...document.querySelectorAll('#quickList h4')].map(x => x.textContent); return { titres: h, sms: !!document.querySelector('#quickList a[href="sms:114"]'), p112: [...document.querySelectorAll('#quickList button')].some(x => /112/.test(x.textContent)) }; });
+    return p.evaluate(() => { const h = [...document.querySelectorAll('#quickList h3')].map(x => x.textContent); return { titres: h, sms: !!document.querySelector('#quickList a[href="sms:114"]'), p112: [...document.querySelectorAll('#quickList button')].some(x => /112/.test(x.textContent)) }; });
   };
   const normal = await look(''), urg = await look('?lieu=urgence');
   console.log(JSON.stringify({ normal, urg, errs }));

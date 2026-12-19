@@ -582,3 +582,27 @@ La suite complète passe.
 **Conclusion : abandonné.** Le petit gain vu sur la LSF française (+6 / −1) était du hasard. Sur un échantillon 20 fois plus grand, il n'y a aucun effet, et même une légère perte avec 5 découpes. Le modèle a déjà appris cette tolérance aux bornes, puisqu'il a été entraîné avec des variantes décalées.
 
 Autre constat : le modèle hésite (écart < 0,3 entre ses deux premiers choix) sur 89 % des gestes. N'appliquer les découpes qu'en cas d'hésitation ne réduirait donc presque pas le calcul. Rien n'est modifié dans l'app.
+
+## 19/12/2026, 19 h 52 UTC : la classe « fond » du modèle, inutilisée par l'app
+
+**Constat** : le modèle de base calcule une probabilité « fond », c'est-à-dire « ceci est une transition, pas un signe ». Il l'a apprise sur la signature continue de la LSFB. Mais l'app n'en tient pas compte pour décider de parler. Question : l'utiliser éviterait-il de dire un mot pendant une transition ?
+
+**Mesuré** sur les 19 149 extraits des 14 signeurs jamais vus : 10 569 signes et 8 580 transitions. Avec le réglage par défaut (exigence 0,5 et écart ×1,8), l'app dirait :
+- 906 mots justes ;
+- 64 mauvais mots ;
+- **120 mots pendant des transitions**.
+
+Au total, 17 % des mots du vocabulaire de base prononcés seraient faux, dont deux tiers pendant des transitions.
+
+On a ensuite comparé deux façons de refuser davantage : filtrer par la probabilité « fond », ou simplement relever l'exigence.
+
+| Règle | Justes | Erreurs |
+|---|---|---|
+| exigence 0,36 | 1 730 | 625 |
+| exigence 0,35 + fond < 0,5 | 1 715 | 591 |
+| exigence 0,44 | 1 220 | 318 |
+| exigence 0,40 + fond < 0,4 | 1 240 | 312 |
+
+**Conclusion : pas de changement.** À nombre de mots justes égal, le filtre « fond » n'enlève que 2 à 5 % d'erreurs de plus. C'est dans le bruit, et cela complique le code. La probabilité « fond » est presque redondante avec la confiance du modèle. Le réglage d'exigence déjà proposé dans l'app (strict / souple) fait le même travail.
+
+**Ce que ça apprend** : le principal risque du vocabulaire de base, ce sont les mots dits pendant les transitions entre signes, plus que les confusions entre signes. C'est un argument de plus pour que les signes appris par la personne passent en priorité, ce qui est déjà le cas.

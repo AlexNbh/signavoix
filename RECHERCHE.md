@@ -274,3 +274,17 @@ La seule protection valable dans les deux cas, c'est **l'export**.
 **Conclusion** : si l'entraînement avait vraiment été faussé, compenser en écrasant à 0,703 devrait aider. Au contraire, ça fait baisser le top-5 (63 → 54). Entre 0,9 et 1,2, les écarts sont dans le bruit. **Le réglage actuel est le meilleur : rien de modifié.** Une ré-entraînement avec un aspect corrigé reste une piste non prouvée.
 
 **Retenu pour plus tard** : vérifier que l'entraînement remet bien les gauchers dans la main dominante. C'est le réglage qui compte le plus d'après ananalab ; aujourd'hui, `mirrorFrame` n'agit que si la personne coche « gaucher ».
+
+## 19/12/2026, 01 h 52 UTC : détecter automatiquement les gauchers ?
+
+**Cherché** : suite de la piste d'ananalab (« remettre chaque clip dans la main dominante compte le plus »). Peut-on éviter à un gaucher de cocher « gaucher », en essayant le geste tel quel et en miroir, puis en gardant la version la plus sûre ?
+
+**Mesuré** sur les mêmes 192 vidéos de LSF française (modèle LSFB), en ne choisissant le miroir que s'il est 1,5 fois plus sûr :
+
+| | top-1 | top-5 |
+|---|---|---|
+| tel quel (actuel) | 28 | 63 |
+| toujours en miroir | 25 | 44 |
+| le plus sûr des deux | 28 | 57 |
+
+**Conclusion** : le choix automatique se trompe. Il prend le miroir pour 45 vidéos sur 192 alors que ces signeurs sont droitiers, et fait **perdre** 6 bonnes réponses dans le top-5. **Rien de modifié** : la case « gaucher » cochée par la personne reste la bonne solution. À reconsidérer seulement avec un modèle entraîné sur des clips tous remis dans la main dominante.

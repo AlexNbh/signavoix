@@ -329,3 +329,19 @@ La seule protection valable dans les deux cas, c'est **l'export**.
 Un recensement liste 120 jeux de données dans 35 langues des signes ([arXiv 2512.14489](https://arxiv.org/pdf/2512.14489v1)) ; il reste à vérifier s'il en signale un pour la LSF.
 
 **Intérêt** : faible à court terme. Notre modèle d'alphabet (CodeEliott) n'a pas d'équivalent français à comparer. Les lettres que ton ami corrige à la main dans le mode ABC sont la seule source réaliste de données. Une évolution possible : apprendre de ces corrections, comme on le fait déjà pour les signes. **Rien de modifié.**
+
+## 19/12/2026, 04 h 52 UTC : une voix de synthèse propre à SignaVoix (Piper dans le navigateur)
+
+**Cherché** : peut-on générer une voix française de qualité directement dans le navigateur, hors ligne, au lieu de dépendre des voix système (différentes sur chaque téléphone, voix manquantes depuis iOS 18) ?
+
+**Trouvé** :
+- **Piper**, synthèse vocale neuronale VITS du projet Rhasspy (licence MIT d'après [cet article](https://romkakn.github.io/voice-reader/offline-neural-tts-browser-piper-webassembly.html)). Elle tourne en WebAssembly dans la page, plusieurs paquets npm l'emballent : `piper-tts-web`, [Mintplex-Labs/piper-tts-web](https://github.com/Mintplex-Labs/piper-tts-web), [piper-plus](https://github.com/ayutaz/piper-plus/).
+- Il existe des voix françaises (siwis, upmc, tom…). Elles pèsent environ 60 à 75 Mo, mises en cache après le premier téléchargement.
+- **La licence de chaque voix est à vérifier une par une** : certains jeux d'enregistrements sont non commerciaux.
+- Une version allégée pour mobile a été présentée ([forum three.js](https://discourse.threejs.org/t/browser-local-piper-tts-smaller-faster-built-for-mobile-with-a-romanian-accent-demo/91628)).
+
+**Intérêt** :
+- Pour : la même voix sur tous les téléphones, 100 % hors ligne, plus de voix qui disparaît après une mise à jour d'iOS. Ça répond à la demande d'origine, « une voix que tu vas générer ».
+- Contre : 60 à 75 Mo de plus, soit quatre fois l'app actuelle. Un délai avant chaque phrase sur un téléphone d'entrée de gamme. Et le contournement du bouton silencieux de l'iPhone serait à refaire.
+
+**Décision** : rien de modifié cette nuit, car ce n'est pas « peu risqué ». C'est à proposer à l'utilisateur : une voix Piper **en option**, téléchargée seulement si la personne le choisit, la voix du système restant par défaut. Avant cela, il faudra mesurer le délai de la première phrase sur un vrai téléphone.

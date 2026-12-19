@@ -567,3 +567,18 @@ La suite complète passe.
 **Conclusion : pas mis en ligne.** Le gain va dans le bon sens, mais il n'est pas démontré. Un test du signe sur les gestes gagnés et perdus donne p ≈ 0,06 (top-1) et p ≈ 0,09 (top-5). Et le temps de calcul est multiplié par 3 à 5, soit environ 100 à 250 ms de plus par geste sur un téléphone moyen. C'est contraire à la fluidité demandée.
 
 **À refaire** sur des gestes LSFB d'autres signeurs (jeu de test du modèle, plus grand). Si le gain se confirme (p < 0,05), on pourra ne faire les découpes que lorsque le modèle hésite (écart faible entre ses 2 premiers choix). La latence ne s'ajouterait alors que dans les cas difficiles.
+
+## 19/12/2026, 18 h 52 UTC : découpes multiples, vérification sur la LSFB (piste abandonnée)
+
+**Suite de 17 h 52** : même essai, cette fois sur 4 000 gestes tirés au hasard parmi les 14 signeurs LSFB que le modèle n'a **jamais vus** (même séparation que l'entraînement, graine 0). 2 208 de ces gestes sont des signes ; les autres sont des passages « fond », que le modèle n'a pas à nommer. Sur ces gestes, le modèle actuel trouve 1 136 / 2 208 = 51 %, ce qui recoupe les 50 % annoncés.
+
+| Découpes | top-1 | gagnés / perdus | top-5 |
+|---|---|---|---|
+| aucune (actuel) | 1 136 | — | 1 723 |
+| 3 symétriques | 1 135 | +19 / −20 (p = 1) | 1 720 |
+| 5 (±15 %) | 1 124 | +17 / −29 (p ≈ 0,10) | 1 720 |
+| 3, seulement si le modèle hésite | 1 135 | +19 / −20 | 1 721 |
+
+**Conclusion : abandonné.** Le petit gain vu sur la LSF française (+6 / −1) était du hasard. Sur un échantillon 20 fois plus grand, il n'y a aucun effet, et même une légère perte avec 5 découpes. Le modèle a déjà appris cette tolérance aux bornes, puisqu'il a été entraîné avec des variantes décalées.
+
+Autre constat : le modèle hésite (écart < 0,3 entre ses deux premiers choix) sur 89 % des gestes. N'appliquer les découpes qu'en cas d'hésitation ne réduirait donc presque pas le calcul. Rien n'est modifié dans l'app.

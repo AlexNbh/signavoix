@@ -648,3 +648,21 @@ La suite complète passe.
 - La suite complète passe.
 
 **Limite** : l'effet sur la prononciation dépend de la voix du téléphone. Certaines voix développent peut-être déjà « svp » d'elles-mêmes ; ici, c'est garanti pour toutes.
+
+## 19/12/2026, 22 h 52 UTC : téléphone posé à l'horizontale
+
+**Constat** : posé à l'horizontale, le téléphone voit mieux les deux mains et le buste. Mais la mise en page était pensée pour la verticale. La transcription de l'interlocuteur, le texte dit et les boutons s'étalaient sur toute la largeur et recouvraient **les trois quarts** de l'image caméra. La personne ne voyait plus si ses mains étaient bien cadrées.
+
+**Fait (mis en ligne)** : sur un téléphone à l'horizontale (hauteur ≤ 560 px), la caméra occupe la partie gauche (58 %). Les textes et les boutons forment une colonne à droite, et les boutons gardent une taille d'au moins 44 px. En vertical, rien ne change.
+
+**Mesuré** avec `tests/paysage.test.js`. On teste une grille de 800 points sur l'image caméra et on compte ceux qui ne sont recouverts par rien :
+
+| Écran | Avant | Maintenant |
+|---|---|---|
+| vertical 390×844 | 51 % dégagé | 51 % (inchangé) |
+| horizontal 844×390 | 26 % | **85 %** |
+| horizontal 932×430 | 21 % | **85 %** |
+
+Dans tous les cas, les boutons restent entièrement visibles et la transcription ne chevauche pas le reste. La suite complète passe.
+
+**Limite** : l'image affichée est plus étroite (58 % de l'écran), mais le modèle analyse toujours l'image complète de la caméra. Seul l'affichage change, pas la reconnaissance.

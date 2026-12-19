@@ -405,3 +405,19 @@ Un recensement liste 120 jeux de données dans 35 langues des signes ([arXiv 251
 - après : elle démarre sans erreur, avec le moteur et le vocabulaire de base.
 
 Toute la suite de tests passe, y compris les tests en Node (`mots`, `alphabet`).
+
+## 19/12/2026, 10 h 52 UTC : avis d'utilisateurs d'applis comparables
+
+**Cherché** : ce que reprochent les utilisateurs aux applis signes → voix et aux applis de transcription pour personnes sourdes (avis App Store, agrégateurs). Les extraits sont rares et anecdotiques.
+
+**Trouvé** :
+- **Signer (ASL → voix)** : « n'arrivait pas à lire ma façon de signer », « ne traduit qu'une dizaine de mots » ([App Store](https://goo.gle/3SoheHr)). Ça confirme notre choix : apprendre les signes *de la personne*, et dire clairement ce que l'app connaît.
+- **SpeakLiz** : vocabulaire volontairement limité, d'abord des signes d'urgence ([App Store](https://apps.apple.com/app/id1239857536)).
+- **Hand Talk** : un utilisateur réclame l'autre sens, signer pour obtenir du texte ([avis](https://justuseapp.com/en/app/659816995/hand-talk/reviews)). C'est le cœur de SignaVoix.
+- **Ava (sous-titres)** : marche en Wi-Fi mais mal en données mobiles ; ne sait pas *qui* parle ([avis](https://justuseapp.com/en/app/1030067058/ava-24-7-accessible-life/reviews), source peu fiable).
+
+**Intérêt pour SignaVoix** :
+- La critique « marche mal en données mobiles » nous concerne aussi : notre transcription passe par le service du navigateur. C'est un argument de plus pour la transcription sur le téléphone, branche `essai-transcription-locale`, à tester sur un vrai Chrome Android.
+- « Qui parle ? » : dans une conversation à plusieurs, rien ne distingue les voix. C'est hors de portée d'une page web aujourd'hui ; à noter pour plus tard.
+
+**Vérifié au passage** : le code n'utilise aucune fonction JavaScript ou CSS récente qui exclurait les iPhone sous iOS 15, le minimum déjà imposé par MediaPipe. **Rien de modifié.**

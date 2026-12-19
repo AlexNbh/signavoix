@@ -192,7 +192,7 @@ $('presets').onclick = e => {
 
 /* ---------------- Écoute de l'interlocuteur (parole -> texte) ---------------- */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-let rec, listening = false, recPaused = false, finalTxt = '';
+let rec, listening = false, recPaused = false, finalTxt = '', recNetFail = 0;
 function startListening() {
   if (!SR) {
     $('hear').hidden = false;
@@ -201,19 +201,38 @@ function startListening() {
     return;
   }
   rec = new SR(); rec.lang = 'fr-FR'; rec.continuous = true; rec.interimResults = true;
+  // On reconstruit le texte de la session à partir de tous les résultats, en enlevant les doublons
+  // connus de Chrome Android : une phrase rendue deux fois (l'une avec une confiance de 0),
+  // ou des résultats « cumulés » qui répètent le début de la phrase précédente.
+  let base = finalTxt;
+  rec.onstart = () => { base = finalTxt; recNetFail = 0; };
   rec.onresult = e => {
-    let interim = '';
-    for (let i = e.resultIndex; i < e.results.length; i++) {
-      const r = e.results[i];
-      if (r.isFinal) finalTxt = (finalTxt + ' ' + r[0].transcript).trim().split(' ').slice(-60).join(' ');
-      else interim += r[0].transcript;
+    const finals = []; let interim = '';
+    for (let i = 0; i < e.results.length; i++) {
+      const r = e.results[i], t = (r[0]?.transcript || '').trim(), c = r[0]?.confidence;
+      if (!t) continue;
+      if (!r.isFinal) { interim += ' ' + t; continue; }
+      const last = finals.at(-1);
+      if (last && t.toLowerCase().startsWith(last.t.toLowerCase()) && (t.length > last.t.length || c === 0 || last.c === 0)) finals[finals.length - 1] = { t, c: Math.max(c || 0, last.c || 0) };
+      else if (last && last.t.toLowerCase().startsWith(t.toLowerCase()) && (c === 0 || last.c === 0)) continue;
+      else finals.push({ t, c });
     }
+    const sess = finals.map(f => f.t).join(' ');
+    finalTxt = (base + ' ' + sess).trim().split(/\s+/).slice(-60).join(' ');
+    interim = interim.trim();
+    if (interim && sess && sess.toLowerCase().endsWith(interim.toLowerCase())) interim = '';
+    recNetFail = 0;
     $('heard').innerHTML = heardHTML(finalTxt) + (interim ? ' <i>' + esc(interim) + '</i>' : '');
     $('hear').scrollTop = 1e6;
   };
-  rec.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { stopListening(); $('heard').innerHTML = '<i>Micro refusé. Autorisez le micro dans les réglages du navigateur.</i>'; $('hear').hidden = false; } };
+  rec.onerror = e => {
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { stopListening(); $('heard').innerHTML = '<i>Micro refusé. Autorisez le micro dans les réglages du navigateur.</i>'; $('hear').hidden = false; }
+    else if (e.error === 'network') { recNetFail++; $('heard').innerHTML = heardHTML(finalTxt) + ' <i class="neterr">Transcription impossible sans réseau : elle passe par les serveurs de Google ou d\'Apple. Nouvel essai dans quelques secondes…</i>'; }
+    else if (e.error === 'audio-capture') { stopListening(); $('heard').innerHTML = '<i>Aucun micro disponible (il est peut-être utilisé par une autre application).</i>'; $('hear').hidden = false; }
+  };
   // Safari et Chrome coupent l'écoute après un silence : on relance tant que l'utilisateur ne l'a pas arrêtée
-  rec.onend = () => { if (listening && !recPaused) setTimeout(() => { try { rec.start(); } catch {} }, 250); };
+  // Sans réseau, on espace les essais (5 s, puis jusqu'à 30 s) au lieu de relancer 4 fois par seconde.
+  rec.onend = () => { if (listening && !recPaused) setTimeout(() => { try { rec.start(); } catch {} }, recNetFail ? Math.min(30000, 5000 * recNetFail) : 250); };
   listening = true; recPaused = false;
   try { rec.start(); } catch {}
   $('hear').hidden = false; $('btnListen').setAttribute('aria-pressed', 'true');
@@ -227,6 +246,7 @@ $('btnListen').onclick = () => listening ? stopListening() : startListening();
 $('hear').onclick = e => {
   const b = e.target.closest('.hw'); if (b) { showSign(dict.find(b.dataset.k)); return; } // un mot entendu : son signe en LSF
   finalTxt = ''; $('heard').innerHTML = '<i>J\'écoute…</i>';
+  if (listening && !recPaused) try { rec.abort(); } catch {} // nouvelle session : les résultats déjà reçus ne reviennent pas
 };
 // Les mots entendus qui existent dans le dictionnaire LSF deviennent touchables : la personne sourde
 // voit le signe (sa langue) et la personne entendante peut apprendre à le faire.

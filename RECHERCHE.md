@@ -531,3 +531,23 @@ Avant, SignaVoix ne montrait rien dans aucun de ces cas. La personne croyait avo
 La suite complète passe.
 
 **Limite** : un volume à zéro ou le mode silencieux restent indétectables. La pastille dit « le téléphone parle », pas « on l'entend ». D'où la mention du volume dans l'alerte.
+
+## 19/12/2026, 16 h 52 UTC : la transcription de l'interlocuteur qui se répète
+
+**Cherché** : les défauts connus de `webkitSpeechRecognition` en mode continu, qui touchent ce que la personne sourde lit.
+
+**Trouvé** :
+- Sur Chrome Android, chaque phrase peut revenir **deux fois**. Les doublons sont marqués « finaux » mais ont une confiance de 0 ([question Stack Overflow 35112561](https://kiwix.lema.org/stackoverflow.com_en_all_2023-11/questions/35112561/speech-recognition-api-duplicated-phrases-on-android)). Certains appareils renvoient aussi des résultats « cumulés », qui répètent le début de la phrase.
+- Le comportement de `isFinal` en mode continu varie d'un navigateur à l'autre ([wicg/speech-api#91](https://github.com/wicg/speech-api/issues/91)). Sur Safari, des résultats provisoires se répètent aussi ([forum Apple](https://developer.apple.com/forums/thread/694847)).
+- Sans réseau, l'erreur `network` survient. SignaVoix l'ignorait et relançait l'écoute **4 fois par seconde** sans fin. Il affichait toujours « J'écoute… » alors que rien ne pouvait marcher.
+
+**Fait (mis en ligne)** :
+- Le texte de chaque session d'écoute est maintenant reconstruit à partir de tous les résultats. Les doublons à confiance 0 et les résultats cumulés sont fusionnés, mais deux « oui » vraiment dits restent deux « oui ».
+- Le texte des sessions précédentes est gardé à chaque relance après un silence.
+- Sans réseau, un message clair s'affiche : « Transcription impossible sans réseau : elle passe par les serveurs de Google ou d'Apple ». Les essais sont espacés (5 s, puis jusqu'à 30 s), ce qui épargne la batterie.
+- Si le micro est occupé par une autre application (`audio-capture`), un message s'affiche.
+- Toucher la zone de texte pour l'effacer ouvre une nouvelle session, pour que les anciens résultats ne reviennent pas.
+
+**Mesuré** avec `tests/transcription.test.js` (reconnaissance factice, 6 cas) : **3/6 avant, 6/6 maintenant**. Les cas qui échouaient avant : doublon Android, résultats cumulés, absence de réseau. La suite complète passe.
+
+**Limite** : les comportements Android sont reproduits d'après les rapports publiés. Ils n'ont pas été vérifiés sur un vrai téléphone.

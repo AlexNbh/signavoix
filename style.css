@@ -149,3 +149,7 @@ label.check[hidden]{display:none}
 .cam-err:empty{display:none}
 #awakeTip{position:absolute;top:120px;left:50%;transform:translateX(-50%);z-index:5;margin:0;width:88vw;max-width:520px;padding:10px 12px;border-radius:12px;background:#1d2733;color:#fff;font-size:15px;line-height:1.35;box-shadow:0 4px 14px #0006}
 #awakeTip button{margin-left:6px;padding:4px 12px;border-radius:8px;border:0;background:#4da3ff;color:#001a33;font-weight:700}
+#said.speaking::after{content:"";display:inline-block;width:.55em;height:.55em;margin-left:.3em;border-radius:50%;background:#4dff9a;vertical-align:middle;animation:sv-talk .7s ease-in-out infinite alternate}
+@keyframes sv-talk{from{transform:scale(.6);opacity:.5}to{transform:scale(1.1);opacity:1}}
+@media (prefers-reduced-motion:reduce){#said.speaking::after{animation:none}}
+#voiceWarn{margin:0 0 6px;padding:8px 12px;border-radius:10px;background:#ff5d5d;color:#2a0000;font-weight:700;font-size:16px}

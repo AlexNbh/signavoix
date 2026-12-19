@@ -144,11 +144,16 @@ function speak(text, { interrupt = false } = {}) {
   const v = voices[+$('voiceSel').value];
   if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'fr-FR';
   u.pitch = settings.pitch; u.rate = settings.rate; u.volume = 1;
-  let done = false;
-  const finish = () => { if (done) return; done = true; speaking = synth.speaking; if (!speaking) resumeListening(); else watchSpeech(); };
-  u.onstart = () => { speaking = true; pauseListening(); watchSpeech(); };
-  u.onend = u.onerror = finish;
+  let done = false, started = false;
+  const finish = () => { if (done) return; done = true; speaking = synth.speaking; if (!speaking) { speakingUI(false); resumeListening(); } else watchSpeech(); };
+  u.onstart = () => { started = true; speaking = true; speakingUI(true); voiceWarn(null); pauseListening(); watchSpeech(); };
+  u.onend = finish;
+  u.onerror = e => { if (!/interrupted|canceled/.test(e?.error || '')) voiceWarn(e?.error || 'erreur'); finish(); };
   synth.speak(u);
+  // La personne sourde n'entend pas si la voix est sortie : si elle ne démarre pas, on le lui montre.
+  let checks = 0;
+  const check = () => { if (started || done) return; if (synth.speaking && ++checks < 4) return setTimeout(check, 3000); voiceWarn('silence'); };
+  setTimeout(check, 3000);
   keepAlive?.play().catch(() => {});
 }
 
@@ -156,11 +161,20 @@ function speak(text, { interrupt = false } = {}) {
 // cancel() (WebKit 295518). Sans filet, l'écoute de l'interlocuteur resterait en pause
 // pour toujours. On vérifie donc nous-mêmes, deux fois par seconde, si la voix s'est tue.
 let speechWatch = 0;
+// Pendant que le téléphone parle : un signe visible (la personne sourde ne l'entend pas).
+function speakingUI(on) { $('said').classList.toggle('speaking', on); }
+function voiceWarn(code) {
+  const el = $('voiceWarn'); if (!el) return;
+  el.hidden = !code; if (!code) return;
+  el.textContent = 'La voix n\'est pas sortie. Touchez ↻ pour réessayer, ou montrez l\'écran. Vérifiez aussi le volume.';
+  el.dataset.code = code; speakingUI(false);
+  if (settings.vibrate) navigator.vibrate?.([200, 100, 200]);
+}
 function watchSpeech() {
   clearInterval(speechWatch);
   speechWatch = setInterval(() => {
     if (synth.speaking || synth.pending) return;
-    clearInterval(speechWatch); speaking = false; resumeListening();
+    clearInterval(speechWatch); speaking = false; speakingUI(false); resumeListening();
   }, 500);
 }
 
@@ -1224,6 +1238,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 
 // Accès pour les tests
 window.__sv = {
+  speak,
   wakeLockUnusable,
   voices: () => voices.map(v => v.name),
   framing, tooDark: (src, t) => tooDark(src, t), calls, saveVocab, kvGet, backupState, renderVocab: () => renderVocab(),

@@ -501,3 +501,33 @@ Si la personne a déjà choisi une voix, son choix est gardé.
 La suite complète passe.
 
 **Écarté** : la vidéo invisible en boucle (méthode NoSleep.js) pour forcer l'écran allumé sur les anciens iPhone. Son effet réel sur iOS récent est incertain, et il est invérifiable sans appareil.
+
+## 19/12/2026, 15 h 52 UTC : la personne sourde ne sait pas si la voix est sortie
+
+**Cherché** : dans quels cas la synthèse vocale web échoue sans rien dire, et comment la personne sourde peut le savoir, puisqu'elle n'entend pas le téléphone.
+
+**Trouvé** (spécification [Web Speech API](https://webaudio.github.io/web-speech-api/#speechsynthesiserrorevent) et bugs connus) :
+- `speak()` peut échouer avec l'erreur `not-allowed`. Chrome et Safari refusent la voix sans geste récent de l'utilisateur (règles de lecture automatique).
+- Il peut aussi échouer avec `synthesis-failed`, `voice-unavailable` ou `audio-busy` (un appel en cours, par exemple).
+- La file de Chrome peut rester bloquée : `pending` vaut vrai et rien ne sort.
+- Enfin, le bouton silencieux ou un volume à zéro rendent la voix inaudible. Le web ne peut pas le détecter.
+
+Avant, SignaVoix ne montrait rien dans aucun de ces cas. La personne croyait avoir parlé alors que son interlocuteur n'avait rien entendu.
+
+**Fait (mis en ligne)** :
+- Pendant que le téléphone parle, une pastille verte pulse à côté du texte dit. Elle reste fixe si l'option « animations réduites » est activée.
+- Si la voix échoue, ou ne démarre pas dans les 3 s, un bandeau rouge s'affiche : « La voix n'est pas sortie. Touchez ↻ pour réessayer, ou montrez l'écran. Vérifiez aussi le volume. » Le téléphone vibre aussi deux fois, sur Android.
+- Une interruption volontaire (quand on parle de nouveau par-dessus) ne déclenche pas d'alerte.
+
+**Mesuré** avec `tests/voix-visible.test.js` (synthèse factice) : avant, aucun signal dans aucun cas. Maintenant :
+
+| Cas | Pastille pendant la voix | Alerte |
+|---|---|---|
+| voix normale | oui (puis s'éteint) | non |
+| refusée (`not-allowed`) | non | oui |
+| file bloquée (muette) | non | oui |
+| interrompue | non | non |
+
+La suite complète passe.
+
+**Limite** : un volume à zéro ou le mode silencieux restent indétectables. La pastille dit « le téléphone parle », pas « on l'entend ». D'où la mention du volume dans l'alerte.

@@ -1020,7 +1020,12 @@ $('vocab').onclick = e => {
 };
 // Export / import : pour sauvegarder ou transférer son vocabulaire vers un autre téléphone
 $('exportV').onclick = async () => {
-  const blob = new Blob([JSON.stringify({ app: 'signavoix', v: 1, vocab })], { type: 'application/json' });
+  // Tout ce que l'app a appris de la personne, pas seulement les signes : ses lettres corrigées
+  // (alphabet), ses mots (épellation) et ses enchaînements de mots. Sinon, changer de téléphone
+  // faisait perdre la personnalisation du mode ABC et des suggestions.
+  usage?.flush?.();
+  const extra = {}; for (const k of PERSO) { const v = ls.getItem(k); if (v) try { extra[k] = JSON.parse(v); } catch {} }
+  const blob = new Blob([JSON.stringify({ app: 'signavoix', v: 2, vocab, extra })], { type: 'application/json' });
   const file = new File([blob], 'signavoix-vocabulaire.json', { type: 'application/json' });
   if (navigator.canShare?.({ files: [file] })) {
     try { await navigator.share({ files: [file], title: 'Vocabulaire SignaVoix' }); markBackup(); return; }
@@ -1028,6 +1033,20 @@ $('exportV').onclick = async () => {
   }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); markBackup();
 };
+const PERSO = ['sv_letters', 'sv_words', 'sv_ctx'];
+const sumCounts = (a = {}, b = {}) => { const o = { ...a }; for (const [k, n] of Object.entries(b)) if (typeof n === 'number') o[k] = (o[k] || 0) + n; return o; };
+function mergePerso(extra) {
+  if (!extra || typeof extra !== 'object') return false;
+  usage?.flush?.();
+  const cur = k => { try { return JSON.parse(ls.getItem(k)) || {}; } catch { return {}; } };
+  let done = false;
+  try {
+    if (extra.sv_letters) { const m = cur('sv_letters'); for (const [l, ex] of Object.entries(extra.sv_letters)) if (Array.isArray(ex)) m[l] = (m[l] || []).concat(ex.filter(x => Array.isArray(x) && x.length === 60)).slice(-6); ls.setItem('sv_letters', JSON.stringify(m)); done = true; }
+    if (extra.sv_words) { const m = cur('sv_words'); for (const [k, e] of Object.entries(extra.sv_words)) if (e?.w) m[k] = { w: e.w, n: (m[k]?.n || 0) + (+e.n || 0) }; ls.setItem('sv_words', JSON.stringify(m)); done = true; }
+    if (extra.sv_ctx) { const m = cur('sv_ctx'); ls.setItem('sv_ctx', JSON.stringify({ bi: sumCounts(m.bi, extra.sv_ctx.bi), uni: sumCounts(m.uni, extra.sv_ctx.uni) })); done = true; }
+  } catch { return false; }
+  return done;
+}
 $('importV').onchange = async e => {
   try {
     const data = JSON.parse(await e.target.files[0].text());
@@ -1036,8 +1055,10 @@ $('importV').onchange = async e => {
       const ex = vocab.find(x => x.text.toLowerCase() === v.text.toLowerCase());
       if (ex) { restore(ex); ex.samples = ex.samples.concat(v.samples).slice(-8); ex.raw = ex.raw.concat(v.raw).slice(-8); } else vocab.push(v);
     }
-    vocab.forEach(calibrate); saveVocab(); compile(); renderVocab(); renderSuggest();
-    setStatus(`${data.vocab?.length || 0} signes importés`);
+    vocab.forEach(calibrate); await saveVocab(); compile(); renderVocab(); renderSuggest();
+    const merged = mergePerso(data.extra);
+    setStatus(`${data.vocab?.length || 0} signes importés` + (merged ? ', avec vos lettres et vos mots' : ''));
+    if (merged) setTimeout(() => location.reload(), 1500); // lettres, mots et suites de mots sont relus au démarrage
   } catch { setStatus('Fichier illisible', 'bad'); }
   e.target.value = '';
 };

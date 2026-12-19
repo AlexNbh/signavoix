@@ -421,3 +421,19 @@ Toute la suite de tests passe, y compris les tests en Node (`mots`, `alphabet`).
 - « Qui parle ? » : dans une conversation à plusieurs, rien ne distingue les voix. C'est hors de portée d'une page web aujourd'hui ; à noter pour plus tard.
 
 **Vérifié au passage** : le code n'utilise aucune fonction JavaScript ou CSS récente qui exclurait les iPhone sous iOS 15, le minimum déjà imposé par MediaPipe. **Rien de modifié.**
+
+## 19/12/2026, 11 h 52 UTC : changer de téléphone sans perdre ce que l'app a appris
+
+**Cherché** : ce qu'emporte vraiment l'export « Exporter » (sauvegarde ou changement de téléphone).
+
+**Trouvé (manque)** : l'export ne contenait que les **signes**. Trois autres choses que l'app apprend de la personne étaient perdues :
+- les **lettres corrigées** à la main dans le mode ABC (`sv_letters`) ;
+- les **mots** qu'elle épelle souvent (`sv_words`), qui font passer « IA » devant « ira » ;
+- ses **enchaînements de mots** (`sv_ctx`), qui servent aux suggestions « Ensuite ? » et au bonus de contexte.
+
+**Fait (mis en ligne)** :
+- L'export (format v2) contient aussi ces trois éléments.
+- L'import les **fusionne** avec ce que le nouveau téléphone sait déjà : les compteurs s'additionnent et on garde au plus 6 exemples par lettre. Puis l'app se recharge pour en tenir compte.
+- Un ancien fichier (v1, signes seulement) s'importe toujours.
+
+**Testé** avec `tests/export-complet.test.js` : export depuis un téléphone, import sur un autre qui sait déjà d'autres choses. On vérifie que la lettre est arrivée, que « IA » passe de 1 à 4 utilisations (1 + 3), que « pizza » est gardé et que « je → voudrais » passe de 1 à 3 (1 + 2). Toute la suite de tests passe ; `bouche-menton` a encore donné une fois 39 sur 40, puis 40 sur 40 (aléa de minutage connu).

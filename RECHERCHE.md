@@ -378,3 +378,16 @@ Un recensement liste 120 jeux de données dans 35 langues des signes ([arXiv 251
 - Seules les **vidéos du dictionnaire** (23 Mo) ne sont pas gardées hors ligne. C'est un choix fait pour ne pas surcharger le téléphone ; le reste du dictionnaire (recherche, mots) marche.
 
 **Conclusion** : rien à corriger. Une idée pour plus tard : garder hors ligne les vidéos des signes **déjà consultés**, pour que ceux qui ont servi une fois restent visibles sans réseau. À faire seulement si ton ami en a besoin, car Safari ne lit pas bien les vidéos servies par le service worker (requêtes Range).
+
+## 19/12/2026, 08 h 52 UTC : longues conversations (fuite de mémoire ?)
+
+**Cherché** : une fuite de mémoire finirait par faire planter la page en pleine conversation sur un téléphone. Elle grossirait au fil des minutes.
+
+**Mesuré** (Chromium, app réelle, caméra factice, ramasse-miettes forcé avant chaque mesure, 3 minutes, environ 1 900 images analysées) :
+- mémoire JavaScript : 10,3 → 11,3 Mo, puis **stable** (11,2 à 11,3 Mo de 60 s à 180 s) ;
+- éléments de la page : 1 433 → 1 435, stables ;
+- écouteurs d'événements : 97, constants.
+
+**Limite** : la caméra factice ne montre pas de mains, donc l'app était surtout en veille. J'ai essayé de faire tourner la reconnaissance en continu sur des vidéos du dictionnaire, mais ce conteneur n'a pas de carte graphique : 4,5 s par image, impossible de tenir plusieurs minutes. **À refaire** sur une machine avec carte graphique, ou sur téléphone avec le débogage à distance.
+
+**Conclusion** : aucune fuite visible dans la boucle caméra et la veille. Rien de modifié.

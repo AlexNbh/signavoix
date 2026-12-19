@@ -316,3 +316,16 @@ La seule protection valable dans les deux cas, c'est **l'export**.
 - La caméra factice des tests ne déclenche pas le message. Toute la suite de tests passe.
 
 **Limite** : sur un vrai téléphone, l'exposition automatique éclaircit une scène sombre, avec du bruit. Le message pourrait alors se déclencher moins souvent que dans ces mesures. À vérifier en conditions réelles.
+
+## 19/12/2026, 03 h 52 UTC : jeux de données ouverts pour l'alphabet LSF
+
+**Cherché** : un jeu de données ouvert d'épellation (dactylologie) en LSF, pour mesurer ou améliorer le mode ABC.
+
+**Trouvé** : **aucun pour la LSF.** Il en existe pour d'autres langues des signes :
+- LSE-FS-UVigo, épellation continue en langue des signes espagnole : 3 010 séquences, 42 signeurs ([Zenodo](https://zenodo.org/doi/10.5281/zenodo.15797079)) ;
+- Bukva, alphabet russe, avec code et modèles publiés ([arXiv 2410.08675](https://arxiv.org/html/2410.08675v1)) ;
+- FSboard, plus de 3 millions de caractères en ASL filmés au smartphone ([arXiv 2407.15806](https://arxiv.org/pdf/2407.15806)).
+
+Un recensement liste 120 jeux de données dans 35 langues des signes ([arXiv 2512.14489](https://arxiv.org/pdf/2512.14489v1)) ; il reste à vérifier s'il en signale un pour la LSF.
+
+**Intérêt** : faible à court terme. Notre modèle d'alphabet (CodeEliott) n'a pas d'équivalent français à comparer. Les lettres que ton ami corrige à la main dans le mode ABC sont la seule source réaliste de données. Une évolution possible : apprendre de ces corrections, comme on le fait déjà pour les signes. **Rien de modifié.**

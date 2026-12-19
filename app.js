@@ -757,7 +757,7 @@ function process(res, t, src) {
     return L.map((p, k) => ({ x: F[k * 3].f(p.x, t), y: F[k * 3 + 1].f(p.y, t), z: F[k * 3 + 2].f(p.z, t) }));
   });
   draw(slots, pose); prevSlots = slots;
-  frameHint(framing(pose, slots, aspect), t);
+  frameHint(tooDark(src, t) ? DARK_MSG : framing(pose, slots, aspect), t);
   const body = bodyFrame(pose, slots.filter(Boolean), aspect);
   const present = slots.some(L => L && !isResting(L, body));
   let feat = null;
@@ -781,6 +781,25 @@ function framing(pose, slots, aspect) {
   if (pose[0].y < 0.04) return 'Baissez un peu le téléphone : le haut de la tête est coupé';
   if (sw < 0.16) return 'Approchez-vous un peu de la caméra';
   return null;
+}
+// Lumière : dans la pénombre, MediaPipe ne trouve presque plus les mains (mesuré : 7 % des mains
+// trouvées à 40 % de luminosité, et baisser les seuils ou éclaircir l'image n'aide pas). On le dit.
+// Indicateur : 95e centile de la luminosité sur une vignette 32×24, une fois par seconde. Sur les
+// vidéos du dictionnaire bien éclairées (fond noir compris), il ne descend jamais sous 104.
+const DARK_MSG = 'Il fait trop sombre : mettez-vous face à une lumière', DARK_P95 = 95;
+const lumCv = document.createElement('canvas'); lumCv.width = 32; lumCv.height = 24;
+const lumCx = lumCv.getContext('2d', { willReadFrequently: true });
+let lumT = -1e9, isDark = false;
+function tooDark(src, t) {
+  if (t - lumT < 1000) return isDark;
+  lumT = t;
+  try {
+    lumCx.drawImage(src, 0, 0, 32, 24);
+    const d = lumCx.getImageData(0, 0, 32, 24).data, L = new Uint8Array(768);
+    for (let i = 0; i < 768; i++) L[i] = (d[i * 4] * 77 + d[i * 4 + 1] * 150 + d[i * 4 + 2] * 29) >> 8;
+    L.sort(); isDark = L[Math.floor(768 * 0.95)] < DARK_P95;
+  } catch { isDark = false; }
+  return isDark;
 }
 // affiché si le problème dure plus de 1,2 s, pendant 6 s au plus, puis pas avant 30 s : aider sans harceler
 let hintMsg = null, hintSince = 0, hintShown = -1e9;
@@ -1152,7 +1171,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 
 // Accès pour les tests
 window.__sv = {
-  framing, calls, saveVocab, kvGet, backupState, renderVocab: () => renderVocab(),
+  framing, tooDark: (src, t) => tooDark(src, t), calls, saveVocab, kvGet, backupState, renderVocab: () => renderVocab(),
   classify, resample, dtw, onFrame, vocab: () => vocab, settings, spellFrame: (s, a, t) => spellFrame(s, a, t), speller: () => speller,
   // tests : traite une image fixe comme si elle venait de la caméra, à l'instant t (ms)
   stop() { running = false; },

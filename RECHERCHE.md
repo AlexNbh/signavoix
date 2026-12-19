@@ -288,3 +288,31 @@ La seule protection valable dans les deux cas, c'est **l'export**.
 | le plus sûr des deux | 28 | 57 |
 
 **Conclusion** : le choix automatique se trompe. Il prend le miroir pour 45 vidéos sur 192 alors que ces signeurs sont droitiers, et fait **perdre** 6 bonnes réponses dans le top-5. **Rien de modifié** : la case « gaucher » cochée par la personne reste la bonne solution. À reconsidérer seulement avec un modèle entraîné sur des clips tous remis dans la main dominante.
+
+## 19/12/2026, 02 h 52 UTC : signer dans la pénombre
+
+**Cherché** : comment se comporte la détection des mains quand la lumière baisse (café, soirée), et si on peut y remédier dans l'app.
+
+**Mesuré** (banc d'essai : 398 images de 14 vidéos du dictionnaire, moteur de l'app ; image assombrie avec du bruit, comme un capteur dans la pénombre ; « rappel » = part des mains vues en pleine lumière qui sont encore trouvées) :
+
+| condition | mains trouvées | en trop | rappel |
+|---|---|---|---|
+| bonne lumière, seuil 0,5 (actuel) | 424 | 0 | 100 % |
+| bonne lumière, seuil 0,25 | 525 | 132 | 93 % |
+| pénombre (40 %), seuil 0,5 | 43 | 11 | 7,5 % |
+| pénombre, seuil 0,35 | 37 | 10 | 6,4 % |
+| pénombre, image éclaircie par logiciel | 22 | 9 | 3,1 % |
+| très sombre (22 %), tous seuils | 0 | 0 | 0 % |
+
+**Conclusion** : dans le noir, aucun réglage logiciel ne sauve la détection. Baisser les seuils ajoute de fausses mains, même en pleine lumière, et éclaircir l'image n'aide pas. Les seuils actuels (0,5) sont les bons. La seule solution est la lumière, mais la personne ne savait pas pourquoi rien ne marchait.
+
+**Fait (mis en ligne)** : le guide de cadrage dit « Il fait trop sombre : mettez-vous face à une lumière ».
+- **Indicateur** : 95e centile de la luminosité sur une vignette 32×24, calculé une fois par seconde, ce qui ne coûte presque rien. Le 95e centile plutôt que la moyenne, pour ne pas confondre un fond noir avec la pénombre.
+- **Seuil** : 95. Sur 566 images bien éclairées du dictionnaire, cet indicateur ne descend jamais sous 104.
+- **Testé** avec `tests/lumiere.test.js`, sur 57 images de 3 sources :
+  - 0 fausse alerte en bonne lumière ;
+  - 57 sur 57 détectées à 22 % de luminosité ;
+  - 48 sur 57 à 40 %.
+- La caméra factice des tests ne déclenche pas le message. Toute la suite de tests passe.
+
+**Limite** : sur un vrai téléphone, l'exposition automatique éclaircit une scène sombre, avec du bruit. Le message pourrait alors se déclencher moins souvent que dans ces mesures. À vérifier en conditions réelles.

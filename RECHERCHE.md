@@ -551,3 +551,19 @@ La suite complète passe.
 **Mesuré** avec `tests/transcription.test.js` (reconnaissance factice, 6 cas) : **3/6 avant, 6/6 maintenant**. Les cas qui échouaient avant : doublon Android, résultats cumulés, absence de réseau. La suite complète passe.
 
 **Limite** : les comportements Android sont reproduits d'après les rapports publiés. Ils n'ont pas été vérifiés sur un vrai téléphone.
+
+## 19/12/2026, 17 h 52 UTC : plusieurs découpes du même geste (augmentation au moment de la reconnaissance)
+
+**Idée** : l'app devine le début et la fin d'un geste de façon imprécise. On fait donc lire au modèle de base plusieurs découpes du même geste (un peu raccourci, un peu allongé) et on moyenne ses réponses. C'est la « test-time augmentation », courante en reconnaissance de gestes. Elle ne demande ni réentraînement ni téléchargement.
+
+**Mesuré** sur 192 vidéos de LSF française dont le mot existe dans le modèle (dictionnaire LSF_data, licence MIT), avec un script de test hors dépôt (`ev/tta_eval.mjs`) :
+
+| Découpes | top-1 | top-5 | gagnés / perdus (top-1) | temps de calcul |
+|---|---|---|---|---|
+| aucune (actuel) | 28 | 63 | — | 19 ms |
+| 3 symétriques (±10 %) | 33 | 64 | +6 / −1 | 55 ms |
+| 5 (±15 %) | 33 | 68 | +6 / −1 (top-5 : +7 / −2) | 92 ms |
+
+**Conclusion : pas mis en ligne.** Le gain va dans le bon sens, mais il n'est pas démontré. Un test du signe sur les gestes gagnés et perdus donne p ≈ 0,06 (top-1) et p ≈ 0,09 (top-5). Et le temps de calcul est multiplié par 3 à 5, soit environ 100 à 250 ms de plus par geste sur un téléphone moyen. C'est contraire à la fluidité demandée.
+
+**À refaire** sur des gestes LSFB d'autres signeurs (jeu de test du modèle, plus grand). Si le gain se confirme (p < 0,05), on pourra ne faire les découpes que lorsque le modèle hésite (écart faible entre ses 2 premiers choix). La latence ne s'ajouterait alors que dans les cas difficiles.

@@ -1124,16 +1124,19 @@ const modelReady = loadModel().catch(e => { $('loadMsg').textContent = 'Erreur d
 $('start').onclick = async () => {
   unlockAudio(); // dans le geste : condition pour que la voix sorte sur iPhone
   if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
-    $('loadMsg').textContent = 'La caméra demande une adresse sécurisée (https). Ouvrez le lien du QR code dans Safari ou Chrome.';
+    $('camMsg').textContent = 'La caméra demande une adresse sécurisée (https). Ouvrez le lien du QR code dans Safari ou Chrome.';
     return;
   }
-  $('start').disabled = true; $('start').textContent = 'Démarrage…';
+  $('start').disabled = true; $('start').textContent = 'Démarrage…'; $('camMsg').textContent = '';
   try {
     await startCamera();
   } catch (e) {
     $('start').disabled = false; $('start').textContent = 'Réessayer';
-    $('loadMsg').textContent = e.name === 'NotAllowedError'
+    // message à part : le chargement du moteur, qui finit plus tard, réécrit loadMsg et l'effaçait
+    $('camMsg').textContent = e.name === 'NotAllowedError'
       ? (IS_IOS ? 'Caméra refusée. Réglages > Safari > Caméra > Autoriser, puis réessayez.' : 'Caméra refusée. Touchez le cadenas dans la barre d\'adresse > Autorisations > Caméra.')
+      : e.name === 'NotFoundError' ? 'Aucune caméra trouvée sur cet appareil.'
+      : e.name === 'NotReadableError' ? 'La caméra est déjà utilisée par une autre application (visio, appareil photo). Fermez-la, puis réessayez.'
       : 'Impossible d\'ouvrir la caméra : ' + e.message;
     return;
   }

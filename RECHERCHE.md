@@ -355,3 +355,15 @@ Un recensement liste 120 jeux de données dans 35 langues des signes ([arXiv 251
 **Fait (mis en ligne)** : ces titres passent au niveau 3. Résultat : **0 défaut** sur les 6 écrans. Toute la suite de tests passe.
 
 **Limite** : un audit automatique ne remplace pas un essai réel avec VoiceOver ou TalkBack et une personne qui s'en sert.
+
+## 19/12/2026, 06 h 52 UTC : quand la caméra est refusée
+
+**Cherché** : ce que voit la personne quand le démarrage échoue (caméra refusée, absente, ou déjà prise par une autre appli). C'est le premier contact avec l'app ; un refus par erreur arrive souvent quand on ouvre un QR code pour la première fois.
+
+**Trouvé (bug)** : l'explication « Caméra refusée. Réglages > Safari > Caméra… » existait, mais elle s'écrivait dans la même zone que la progression du chargement du moteur. Le moteur finit de charger après le refus et **vidait cette zone** : il ne restait qu'un bouton « Réessayer », qui ne peut pas marcher tant que la caméra est bloquée. Je l'ai vu sur une capture d'écran.
+
+**Fait (mis en ligne)** :
+- Le message sur la caméra a sa propre zone, bien visible, annoncée aux lecteurs d'écran (`role="alert"`), et le chargement ne l'efface plus.
+- Deux cas fréquents ont maintenant un message clair : aucune caméra trouvée ; caméra déjà utilisée par une autre appli (visio, appareil photo).
+
+**Testé** avec `tests/camera-refusee.test.js` (refus simulé) : le message reste affiché après la fin du chargement. Toute la suite de tests passe. Un essai `bouche-menton` a donné une fois 39 sur 40, puis 40 sur 40 deux fois de suite : c'est un aléa de minutage du navigateur de test, sans lien avec ce changement.

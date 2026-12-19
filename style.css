@@ -145,3 +145,5 @@ label.check[hidden]{display:none}
 #backupInfo.warn{color:#ffb547;font-weight:700}
 #quickList .sos{grid-column:1/-1;margin:4px 0 8px}
 #quickList .sos a{color:#ffb547;font-weight:700}
+.cam-err{color:#ffb547;font-weight:700;font-size:15px}
+.cam-err:empty{display:none}

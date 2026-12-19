@@ -437,3 +437,17 @@ Toute la suite de tests passe, y compris les tests en Node (`mots`, `alphabet`).
 - Un ancien fichier (v1, signes seulement) s'importe toujours.
 
 **Testé** avec `tests/export-complet.test.js` : export depuis un téléphone, import sur un autre qui sait déjà d'autres choses. On vérifie que la lettre est arrivée, que « IA » passe de 1 à 4 utilisations (1 + 3), que « pizza » est gardé et que « je → voudrais » passe de 1 à 3 (1 + 2). Toute la suite de tests passe ; `bouche-menton` a encore donné une fois 39 sur 40, puis 40 sur 40 (aléa de minutage connu).
+
+## 19/12/2026, 12 h 52 UTC : nouveaux corpus LSF 2026
+
+**Question :** des jeux de données LSF sortis récemment pourraient-ils enrichir le vocabulaire de base (aujourd'hui 466 signes LSFB) ?
+
+**Trouvé :**
+- *Matignon-LSF* (atelier LREC 2026) : LSF interprétée, repérage lexical. Licence de recherche.
+- Corpus bilingue français–LSF (Gibet, Reverdy, Marteau) : CC BY-NC 4.0.
+- Déjà sur Ortolang : Mediapi-RGB (86 h, usage académique), MEDIAPI-SKEL, CREAGEST, Dicta-Sign-LSF-v2.
+- *Signes en famille* (Hugging Face) : CC BY-NC-ND 3.0.
+
+**Conclusion :** aucun n'est utilisable aujourd'hui. Les licences sont « non commercial », « pas de modification » ou « usage académique ». Elles ne collent pas à un logiciel libre redistribué avec ses poids de modèle. La voie la plus réaliste reste un **partenariat avec un laboratoire** : il entraîne de son côté et publie des poids sous une licence compatible, ou bien la collecte consentie de SignaVoix est ouverte.
+
+**Noté aussi :** `tests/bouche-menton.test.js` tire ses données au hasard. Un 39/40 de temps en temps est donc normal et ne signale pas une régression.

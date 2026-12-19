@@ -1,6 +1,7 @@
 // Vocabulaire de base pré-entraîné : petit réseau de neurones (couches denses, poids int8),
 // exécuté en JavaScript pur. Fichiers : models/base.json (description) + models/base.bin (poids).
 import { modelInput, mirrorFrame } from './features.js';
+import { ls } from './store.js';
 
 function half(u) { // float16 -> float32
   const o = new Float32Array(u.length);
@@ -23,7 +24,7 @@ export async function loadBaseModel(url = 'models/base.json') {
   }));
   const mean = f32(meta.mean, meta.inDim), istd = f32(meta.std, meta.inDim).map(s => 1 / (s || 1));
   const labels = meta.labels; // [{gloss, text}]
-  const hidden = new Set(JSON.parse(localStorage.getItem('sv_baseHidden') || '[]'));
+  const hidden = new Set(JSON.parse(ls.getItem('sv_baseHidden') || '[]'));
   const N = meta.N, DIM = meta.DIM, BG = labels.findIndex(l => l.gloss === '_FOND'); let lastBg = 0;
 
   // Convolution temporelle 1D (dilatée) + normalisation de groupe + ReLU (+ résidu)
@@ -94,8 +95,8 @@ export async function loadBaseModel(url = 'models/base.json') {
       let n = 0; for (const v of e) n += v * v; n = 1 / Math.sqrt(n || 1); return e.map(v => v * n);
     },
     probs: x => forward(x), // pour les tests
-    setHidden(gloss, off) { off ? hidden.add(gloss) : hidden.delete(gloss); localStorage.setItem('sv_baseHidden', JSON.stringify([...hidden])); },
-    rename(gloss, text) { const l = labels.find(x => x.gloss === gloss); if (l) l.text = text; const m = JSON.parse(localStorage.getItem('sv_baseNames') || '{}'); m[gloss] = text; localStorage.setItem('sv_baseNames', JSON.stringify(m)); },
-    applyNames() { const m = JSON.parse(localStorage.getItem('sv_baseNames') || '{}'); for (const l of labels) if (m[l.gloss]) l.text = m[l.gloss]; }
+    setHidden(gloss, off) { off ? hidden.add(gloss) : hidden.delete(gloss); ls.setItem('sv_baseHidden', JSON.stringify([...hidden])); },
+    rename(gloss, text) { const l = labels.find(x => x.gloss === gloss); if (l) l.text = text; const m = JSON.parse(ls.getItem('sv_baseNames') || '{}'); m[gloss] = text; ls.setItem('sv_baseNames', JSON.stringify(m)); },
+    applyNames() { const m = JSON.parse(ls.getItem('sv_baseNames') || '{}'); for (const l of labels) if (m[l.gloss]) l.text = m[l.gloss]; }
   };
 }

@@ -1,3 +1,4 @@
+import { ls } from './store.js';
 // Alphabet LSF (dactylologie) : reconnaissance lettre par lettre, puis le mot épelé est dit à voix haute.
 //
 // Modèle de lettres : « Open LSF alphabet model » v0.1, Eliott Montagnon et Leonardo (CentraleSupélec),
@@ -17,7 +18,7 @@ export async function loadSpeller(url = 'models/letters.json') {
   let model;
   try { const r = await fetch(url); if (!r.ok) return null; model = await r.json(); } catch { return null; }
   const L = model.letters;
-  let mine = {}; try { mine = JSON.parse(localStorage.getItem(LOCAL) || '{}'); } catch {}
+  let mine = {}; try { mine = JSON.parse(ls.getItem(LOCAL) || '{}'); } catch {}
 
   function features(hand, aspect, leftHanded = false) {
     const w = hand[0], m = hand[9], sx = leftHanded ? -1 : 1;
@@ -53,7 +54,7 @@ export async function loadSpeller(url = 'models/letters.json') {
   function teach(letter, x) {
     (mine[letter] ||= []).push(x.map(v => Math.round(v * 1000) / 1000));
     if (mine[letter].length > 6) mine[letter].shift();
-    localStorage.setItem(LOCAL, JSON.stringify(mine));
+    ls.setItem(LOCAL, JSON.stringify(mine));
   }
 
   // --- suivi en continu ---

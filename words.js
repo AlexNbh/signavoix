@@ -1,3 +1,4 @@
+import { ls } from './store.js';
 // Mode ABC : retrouver le MOT voulu à partir des lettres vues, comme le correcteur d'un clavier de téléphone.
 //
 // Les lettres épelées arrivent avec des erreurs typiques :
@@ -21,8 +22,8 @@ export async function loadWords(url = 'models/mots_fr.txt') {
   const entries = list.map((w, i) => ({ w, k: keyOf(w), c: PRIOR * Math.log(i + 2) }));
   const byKey = new Map(entries.map(e => [e.k, e]));
   const maxC = PRIOR * Math.log(list.length + 2);
-  let mine = {}; try { mine = JSON.parse(localStorage.getItem(LOCAL) || '{}'); } catch {}
-  const save = () => localStorage.setItem(LOCAL, JSON.stringify(mine));
+  let mine = {}; try { mine = JSON.parse(ls.getItem(LOCAL) || '{}'); } catch {}
+  const save = () => ls.setItem(LOCAL, JSON.stringify(mine));
   let extra = []; // mots venant d'ailleurs dans l'app (signes appris, phrases rapides)
 
   // coût d'un mot « a priori » : les mots de la personne passent devant, plus ils servent

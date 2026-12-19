@@ -391,3 +391,17 @@ Un recensement liste 120 jeux de données dans 35 langues des signes ([arXiv 251
 **Limite** : la caméra factice ne montre pas de mains, donc l'app était surtout en veille. J'ai essayé de faire tourner la reconnaissance en continu sur des vidéos du dictionnaire, mais ce conteneur n'a pas de carte graphique : 4,5 s par image, impossible de tenir plusieurs minutes. **À refaire** sur une machine avec carte graphique, ou sur téléphone avec le débogage à distance.
 
 **Conclusion** : aucune fuite visible dans la boucle caméra et la veille. Rien de modifié.
+
+## 19/12/2026, 09 h 52 UTC : Safari « Bloquer tous les cookies », l'app ne démarrait plus
+
+**Cherché** : comment l'app réagit quand le navigateur interdit le stockage local. C'est le cas sur Safari avec le réglage « Bloquer tous les cookies », dans certains modes privés, ou sur un téléphone géré par une entreprise ou une école. Dans ces cas, même *lire* `localStorage` lève une erreur `SecurityError`.
+
+**Trouvé (bug grave)** : six fichiers (`app.js`, `model.js`, `words.js`, `ctx.js`, `spell.js`, `collect.js`) lisaient ou écrivaient `localStorage` sans protection, dont une lecture dès le chargement d'`app.js`. Résultat mesuré : **l'app ne démarrait pas du tout**, sans aucun message.
+
+**Fait (mis en ligne)** : un module `store.js` donne un accès protégé au stockage. Si le stockage est interdit, les valeurs sont gardées en mémoire le temps de la visite : l'app marche normalement et oublie seulement les réglages en partant. Une mémoire pleine continue d'être signalée, comme avant. Tous les accès des six fichiers passent maintenant par ce module.
+
+**Testé** avec `tests/stockage-bloque.test.js`, où le stockage lève `SecurityError` :
+- avant : l'app ne démarre pas ;
+- après : elle démarre sans erreur, avec le moteur et le vocabulaire de base.
+
+Toute la suite de tests passe, y compris les tests en Node (`mots`, `alphabet`).

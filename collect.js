@@ -1,3 +1,4 @@
+import { ls } from './store.js';
 // Contribuer à la recherche : envoyer ses signes (POINTS seulement, jamais d'image) pour entraîner
 // une vraie reconnaissance de la LSF française, avec l'accord explicite de la personne.
 //
@@ -16,8 +17,8 @@ const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^
 
 export async function loadCollect(url = 'collecte.json') {
   let cfg = {}; try { const r = await fetch(url, { cache: 'no-store' }); if (r.ok) cfg = await r.json(); } catch {}
-  let st = {}; try { st = JSON.parse(localStorage.getItem(LOCAL) || '{}'); } catch {}
-  const save = () => localStorage.setItem(LOCAL, JSON.stringify(st));
+  let st = {}; try { st = JSON.parse(ls.getItem(LOCAL) || '{}'); } catch {}
+  const save = () => ls.setItem(LOCAL, JSON.stringify(st));
   const open = !!(cfg.ouvert && cfg.endpoint && cfg.cle && cfg.responsable && cfg.contact);
 
   // les exemples disponibles (avec points bruts), par mot ; n = combien n'ont pas encore été envoyés

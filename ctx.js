@@ -1,3 +1,4 @@
+import { ls } from './store.js';
 // Contexte : l'app retient quels mots la personne enchaîne (« je » -> « voudrais » -> « un rendez-vous »).
 // Sert à deux choses, tout reste sur le téléphone :
 //  - départager deux signes proches selon le mot d'avant (après « je », « voudrais » plutôt que « voiture »),
@@ -6,13 +7,13 @@ const LOCAL = 'sv_ctx';
 const k = w => String(w).toLowerCase().trim();
 
 export function loadContext() {
-  let d = { bi: {}, uni: {} }; try { d = JSON.parse(localStorage.getItem(LOCAL)) || d; } catch {}
+  let d = { bi: {}, uni: {} }; try { d = JSON.parse(ls.getItem(LOCAL)) || d; } catch {}
   let dirty = 0;
   const save = () => { if (++dirty % 3 === 0) flush(); };
   const flush = () => {
     // borne la taille : on oublie les enchaînements rares quand il y en a trop
     const keys = Object.keys(d.bi); if (keys.length > 3000) for (const x of keys) if (d.bi[x] < 2) delete d.bi[x];
-    localStorage.setItem(LOCAL, JSON.stringify(d));
+    ls.setItem(LOCAL, JSON.stringify(d));
   };
   return {
     // un mot vient d'être dit (prev = mot d'avant dans la phrase, ou null en début de phrase)

@@ -12,6 +12,7 @@ import { loadContext } from './ctx.js';
 import { loadCollect } from './collect.js';
 const usage = loadContext(); // enchaînements de mots de la personne
 import qrcode from './vendor/qrcode.mjs';
+import { ls } from './store.js';
 
 const $ = id => document.getElementById(id);
 const IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -19,8 +20,8 @@ const params = new URLSearchParams(location.search);
 
 /* ---------------- Stockage local ---------------- */
 const store = {
-  get(k, d) { try { const v = localStorage.getItem('sv_' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v) { try { localStorage.setItem('sv_' + k, JSON.stringify(v)); } catch {} }
+  get(k, d) { try { const v = ls.getItem('sv_' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { ls.setItem('sv_' + k, JSON.stringify(v)); } catch {} }
 };
 const settings = Object.assign({
   voiceURI: '', pitch: 1, rate: 1.05, mode: 'word', hold: 350, strict: 2, showSkel: true, vibrate: true, facing: 'user', leftHanded: false, useBase: true, textSize: 24
@@ -41,8 +42,8 @@ function restore(v) {
   v.samples = out; v.raw = keep; v.auto = kAuto; return lost;
 }
 // Remise à zéro demandée (décembre 2026) : on repart d'un vocabulaire vide, une seule fois.
-if (localStorage.getItem('sv_reset') !== '2') {
-  ['sv_vocab', 'sv_letters'].forEach(k => localStorage.removeItem(k)); localStorage.setItem('sv_reset', '2');
+if (ls.getItem('sv_reset') !== '2') {
+  ['sv_vocab', 'sv_letters'].forEach(k => ls.removeItem(k)); ls.setItem('sv_reset', '2');
   await kvDel('vocab').catch(() => {});
 }
 // Signes appris : IndexedDB (voir kv.js). Ancienne copie dans localStorage : migrée puis effacée.
@@ -52,14 +53,14 @@ try {
   vocab = (await Promise.race([kvGet('vocab'), new Promise((_, rej) => setTimeout(() => rej(new Error('IndexedDB muette')), 3000))])) ?? null;
   if (vocab === null) {
     vocab = store.get('vocab', []);
-    if (vocab.length) { await kvSet('vocab', vocab); localStorage.removeItem('sv_vocab'); }
+    if (vocab.length) { await kvSet('vocab', vocab); ls.removeItem('sv_vocab'); }
   }
 } catch { vocab = store.get('vocab', []); }
 const toRelearn = vocab.filter(restore).map(v => v.text);
 // on n'enregistre pas les caractéristiques quand les points bruts suffisent à les recalculer
 const vocabWriter = writer('vocab', (e, data) => {
   // IndexedDB indisponible (navigation privée ancienne…) : localStorage, et on prévient si c'est plein
-  try { localStorage.setItem('sv_vocab', JSON.stringify(data)); }
+  try { ls.setItem('sv_vocab', JSON.stringify(data)); }
   catch { setStatus('Mémoire du téléphone pleine : ce signe n\'est pas enregistré. Exportez puis supprimez des signes.', 'bad'); }
 });
 const saveVocab = () => { askPersist(); return vocabWriter(vocab.map(v => ({ ...v, samples: v.samples.map((x, i) => v.raw?.[i] ? null : x) }))); };

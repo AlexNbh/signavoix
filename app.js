@@ -6,6 +6,7 @@ import { loadBaseModel } from './model.js';
 import { loadSpeller } from './spell.js';
 import { rawFrame, resampleRaw, encodeRaw, sampleFromRaw } from './raw.js';
 import { kvGet, kvSet, kvDel, writer } from './kv.js';
+import { rankVoices } from './voices.js';
 import { loadDict } from './dict.js';
 import { loadWords } from './words.js';
 import { loadContext } from './ctx.js';
@@ -91,8 +92,7 @@ function loadVoices() {
   if (!synth) return;
   const all = synth.getVoices();
   if (!all.length) return;
-  const fr = all.filter(v => /^fr/i.test(v.lang));
-  voices = (fr.length ? fr : all).sort((a, b) => (b.localService - a.localService) || a.name.localeCompare(b.name));
+  voices = rankVoices(all, navigator.languages || [navigator.language]);
   const sel = $('voiceSel');
   sel.innerHTML = voices.map((v, i) => `<option value="${i}">${esc(v.name)} (${esc(v.lang)})</option>`).join('');
   const idx = Math.max(0, voices.findIndex(v => v.voiceURI === settings.voiceURI));
@@ -1196,6 +1196,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 
 // Accès pour les tests
 window.__sv = {
+  voices: () => voices.map(v => v.name),
   framing, tooDark: (src, t) => tooDark(src, t), calls, saveVocab, kvGet, backupState, renderVocab: () => renderVocab(),
   classify, resample, dtw, onFrame, vocab: () => vocab, settings, spellFrame: (s, a, t) => spellFrame(s, a, t), speller: () => speller,
   // tests : traite une image fixe comme si elle venait de la caméra, à l'instant t (ms)

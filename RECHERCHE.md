@@ -451,3 +451,27 @@ Toute la suite de tests passe, y compris les tests en Node (`mots`, `alphabet`).
 **Conclusion :** aucun n'est utilisable aujourd'hui. Les licences sont « non commercial », « pas de modification » ou « usage académique ». Elles ne collent pas à un logiciel libre redistribué avec ses poids de modèle. La voie la plus réaliste reste un **partenariat avec un laboratoire** : il entraîne de son côté et publie des poids sous une licence compatible, ou bien la collecte consentie de SignaVoix est ouverte.
 
 **Noté aussi :** `tests/bouche-menton.test.js` tire ses données au hasard. Un 39/40 de temps en temps est donc normal et ne signale pas une régression.
+
+## 19/12/2026, 13 h 52 UTC : quelle voix parle par défaut ?
+
+**Cherché** : quelles voix françaises les téléphones exposent à la synthèse web, et lesquelles sont à éviter. Source principale : le projet [readium/speech](https://github.com/readium/speech) (licence BSD 3 clauses). Il tient une liste des voix par langue, de leur qualité, et deux listes noires : les voix « Eloquence » d'Apple, très robotiques (Eddy, Flo, Grand-mère, Grand-père, Jacques, Reed, Rocko, Sandy, Shelley), et les voix fantaisie (Cloches, Murmure, Bulles…).
+
+**Problème réel dans SignaVoix** : sans choix de la personne, l'app prenait la première voix française locale **par ordre alphabétique**. Résultat :
+- sur iPhone : « Amélie », une voix du **Canada** ;
+- sur Android : « Belgique » ou « Canada » passaient avant « France » ;
+- sur Edge (Windows) : « Microsoft Claude », une voix du Canada aussi.
+
+La première impression d'une personne entendante était donc un accent qui n'est pas celui de la personne sourde, voire une voix robotique.
+
+**Fait (mis en ligne)** : `voices.js` classe les voix selon ces critères, dans l'ordre :
+1. la région du téléphone (fr-BE, fr-CH, fr-CA…, sinon la France) ;
+2. jamais une voix Eloquence ni une voix fantaisie ;
+3. la voix par défaut du téléphone ;
+4. une voix qui marche sans réseau ;
+5. une voix « améliorée », « Premium » ou « Natural ».
+
+Si la personne a déjà choisi une voix, son choix est gardé.
+
+**Mesuré** avec `tests/voix-choix.test.js`, sur 5 listes imitées (iPhone, iPhone avec Audrey améliorée, Android France, Android Belgique, Edge) : bonne voix choisie **1 fois sur 5 avant, 5 fois sur 5 maintenant**. La suite complète passe.
+
+**Limite** : ces listes sont imitées. Les noms exacts varient selon la version du téléphone, et rien n'a été vérifié sur un vrai appareil. Le classement repose donc sur des règles générales (région, nom), pas sur des noms exacts.

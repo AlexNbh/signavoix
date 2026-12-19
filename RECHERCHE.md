@@ -606,3 +606,24 @@ On a ensuite comparé deux façons de refuser davantage : filtrer par la probabi
 **Conclusion : pas de changement.** À nombre de mots justes égal, le filtre « fond » n'enlève que 2 à 5 % d'erreurs de plus. C'est dans le bruit, et cela complique le code. La probabilité « fond » est presque redondante avec la confiance du modèle. Le réglage d'exigence déjà proposé dans l'app (strict / souple) fait le même travail.
 
 **Ce que ça apprend** : le principal risque du vocabulaire de base, ce sont les mots dits pendant les transitions entre signes, plus que les confusions entre signes. C'est un argument de plus pour que les signes appris par la personne passent en priorité, ce qui est déjà le cas.
+
+## 19/12/2026, 20 h 52 UTC : pouvoir parler sans caméra (urgence, caméra refusée, réseau lent)
+
+**Constat** (relecture du parcours d'arrivée) : l'écran d'accueil ne proposait qu'un bouton, « Activer la caméra et la voix ». Les phrases toutes prêtes et le clavier n'étaient accessibles qu'**après** la caméra et le téléchargement des modèles. Conséquences :
+- **caméra refusée ou absente** : aucun moyen de faire parler le téléphone, même pour une phrase toute prête ;
+- **1re visite sur un réseau lent** : attendre les 18,2 Mo de modèles (environ 100 s à 1,5 Mbit/s) avant de pouvoir dire « Appelez les secours » ;
+- le QR code « urgence » (`?lieu=urgence`) ne changeait rien à ce parcours.
+
+**Fait (mis en ligne)** :
+- Un bouton « Phrases toutes prêtes et clavier (sans caméra) » ouvre directement les phrases et le clavier, sans caméra ni modèle. Il active aussi la voix, car toucher ce bouton compte comme le geste que les navigateurs exigent.
+- Avec le lien d'urgence, ce bouton devient rouge, passe en premier et s'intitule « Urgence : phrases tout de suite ».
+- Le bouton n'apparaît que lorsqu'il est prêt à répondre. Sur un réseau lent, il ne reste donc pas inactif au toucher.
+
+**Mesuré** avec `tests/sans-camera.test.js` :
+
+| Situation | Avant | Maintenant |
+|---|---|---|
+| caméra refusée | impossible de parler | « Bonjour » dit en 0,5 s |
+| 1re visite, réseau 1,5 Mbit/s, lien urgence | environ 100 s (calcul : 18,2 Mo à télécharger d'abord) | « Appelez les secours, le 112 » dit 3,6 s après l'ouverture de la page |
+
+La suite complète passe.

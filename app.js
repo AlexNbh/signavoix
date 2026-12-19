@@ -1151,7 +1151,7 @@ $('typeSay').onkeydown = e => { if (e.key === 'Enter') $('typeGo').click(); };
 /* ---------------- Interface ---------------- */
 function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 function setStatus(t, kind) { const s = $('status'); s.textContent = t; s.className = 'pill' + (kind === 'live' ? ' live' : ''); s.style.color = kind === 'bad' ? 'var(--bad)' : ''; }
-function openSheet(id) { document.querySelectorAll('.sheet').forEach(s => s.hidden = s.id !== id); }
+function openSheet(id) { document.querySelectorAll('.sheet').forEach(s => { s.hidden = s.id !== id; if (s.hidden) s.classList.remove('over'); }); }
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { if (training) stopTraining(); openSheet(null); });
 document.querySelectorAll('.sheet').forEach(s => s.addEventListener('click', e => { if (e.target === s && !training) openSheet(null); }));
 $('btnLearn').onclick = () => { $('btnLearn').classList.remove('pulse'); renderVocab(); renderSuggest(); renderBase(); openSheet('learn'); };
@@ -1250,6 +1250,11 @@ function drawQR(el) {
 }
 drawQR($('qrHome')); drawQR($('qrBig'));
 const showQR = () => { openSheet(null); $('qrFull').hidden = false; };
+// Parler tout de suite, sans attendre la caméra ni le téléchargement des modèles (18 Mo la 1re fois) :
+// indispensable en urgence, ou si la caméra est refusée.
+if (place === 'urgence') { $('quickNoCam').textContent = 'Urgence : phrases tout de suite'; $('quickNoCam').className = 'primary sos-btn'; $('start').before($('quickNoCam')); }
+$('quickNoCam').onclick = () => { unlockAudio(); renderQuick(); $('quick').classList.add('over'); openSheet('quick'); };
+$('quickNoCam').hidden = false; // visible seulement une fois prêt à répondre
 $('showQR').onclick = showQR; $('menuQR').onclick = showQR;
 $('qrClose').onclick = () => { $('qrFull').hidden = true; };
 

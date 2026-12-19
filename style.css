@@ -153,3 +153,6 @@ label.check[hidden]{display:none}
 @keyframes sv-talk{from{transform:scale(.6);opacity:.5}to{transform:scale(1.1);opacity:1}}
 @media (prefers-reduced-motion:reduce){#said.speaking::after{animation:none}}
 #voiceWarn{margin:0 0 6px;padding:8px 12px;border-radius:10px;background:#ff5d5d;color:#2a0000;font-weight:700;font-size:16px}
+.sheet.over{z-index:30}
+#quickNoCam{margin-top:10px;width:100%}
+#quickNoCam.sos-btn{background:#ff5d5d;color:#2a0000}

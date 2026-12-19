@@ -247,3 +247,30 @@ La seule protection valable dans les deux cas, c'est **l'export**.
 - Liens directs « SMS au 114 » et appli Urgence 114.
 
 **Testé** avec `tests/urgence.test.js` ; toute la suite de tests passe.
+
+## 19/12/2026, 00 h 52 UTC : projets GitHub récents (LSF / LSFB), et les vidéos LSFB sont-elles écrasées ?
+
+**Cherché** : les dépôts GitHub sur la LSF ou la LSFB mis à jour en novembre et décembre 2026 (via `gh search repos`).
+
+**Trouvé** :
+- **ananalab/Sign-recognition-with-a-Conv-Transformer** (licence non indiquée) : signes isolés à partir de points MediaPipe, avec démo dans le navigateur. Sur 100 signes LSFB, testé sur 40 personnes jamais vues à l'entraînement : 68,3 % en tête. Ses observations :
+  - pré-entraîner sur l'ASL n'aide jamais la LSFB ;
+  - **remettre chaque clip dans la main dominante** est le réglage qui compte le plus ;
+  - la quantification INT8 naïve fait tomber le modèle de 68 % à 34 % ;
+  - les **vidéos LSFB seraient anamorphosées (16:9 PAL)**, donc l'axe vertical serait à corriger.
+- **khaledboujel-cloud/signbridge** (MIT) : 30 signes LSFB évalués sur des personnes jamais vues, et version Python du modèle d'alphabet de CodeEliott, le même que le nôtre. Il l'annonce franchement comme un prototype, « pas un interprète ».
+- **lingua-libre/SignIt** (MIT) : extension de navigateur qui montre le signe LSF d'un mot à partir des vidéos de **Lingua Libre**, enregistrées par des signeurs bénévoles et déposées sur Wikimedia Commons (en général CC BY-SA 4.0). **Piste majeure pour le dictionnaire** : plus de mots, et plusieurs signeurs par mot pour une vraie évaluation. Mais lingualibre.org et commons.wikimedia.org ne sont pas accessibles depuis cet environnement : à faire ailleurs, en respectant le partage à l'identique (CC BY-SA) pour les données.
+
+**Vérifié : l'écrasement des vidéos LSFB.** Notre modèle de base suppose des pixels carrés (aspect 720/576 = 1,25).
+- Le fichier vidéo annonce bien des pixels carrés (SAR 1:1).
+- Pourtant, à l'œil, la personne paraît étroite. Les proportions du visage et des épaules, comparées à LSF_data, donnent un aspect réel estimé entre 1,48 et 1,62.
+- J'ai donc testé l'effet sur la reconnaissance : 192 vidéos de LSF française dont le mot existe dans le modèle LSFB, en faisant varier l'aspect.
+
+| aspect × | 0,6 | 0,703 | 0,8 | 0,9 | **1** | 1,1 | 1,2 | 1,42 |
+|---|---|---|---|---|---|---|---|---|
+| top-1 | 25 | 28 | 27 | 30 | **28** | 26 | 25 | 23 |
+| top-5 | 48 | 54 | 56 | 61 | **63** | 63 | 63 | 61 |
+
+**Conclusion** : si l'entraînement avait vraiment été faussé, compenser en écrasant à 0,703 devrait aider. Au contraire, ça fait baisser le top-5 (63 → 54). Entre 0,9 et 1,2, les écarts sont dans le bruit. **Le réglage actuel est le meilleur : rien de modifié.** Une ré-entraînement avec un aspect corrigé reste une piste non prouvée.
+
+**Retenu pour plus tard** : vérifier que l'entraînement remet bien les gauchers dans la main dominante. C'est le réglage qui compte le plus d'après ananalab ; aujourd'hui, `mirrorFrame` n'agit que si la personne coche « gaucher ».

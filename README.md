@@ -18,7 +18,10 @@ Une personne sourde ou malentendante scanne un QR code, signe devant la caméra 
 - **Voix du téléphone** (synthèse vocale du système), réglable : voix, hauteur, débit, préréglages. Elle sort même avec le bouton silencieux de l'iPhone activé.
 - **Retour de l'interlocuteur** : sa parole est transcrite en grand à l'écran.
 - **Phrases rapides** adaptées au lieu (`?lieu=pharmacie|medecin|guichet|restaurant|urgence`) et saisie de texte.
-- Option gaucher, export et import du vocabulaire, fonctionnement hors-ligne après la première visite.
+- **Parler sans caméra** : phrases toutes prêtes et clavier dès l'accueil (en rouge et en premier avec `?lieu=urgence`) ; les phrases déjà tapées reviennent en un toucher ; les abréviations tapées sont dites en entier (« RDV » → « rendez-vous »).
+- **Pensée pour une personne qui n'entend pas la voix** : pastille pendant que le téléphone parle, alerte si la voix ne sort pas, choix automatique d'une voix française de la bonne région (jamais robotique), écran gardé allumé.
+- Mise en page à l'horizontale (caméra à gauche, textes à droite), option gaucher, export et import (fusion) de tout ce que l'app a appris, fonctionnement hors-ligne après la première visite (y compris les vidéos du dictionnaire déjà regardées).
+- **Vie privée** : aucun serveur tiers contacté (vérifié par `tests/tiers.test.js`) ; voir `confidentialite.html`.
 
 ## Mise en ligne
 La caméra exige une adresse **https**. N'importe quel hébergement statique convient (GitHub Pages, Netlify…). Publiez ce dossier tel quel, ouvrez `qr.html` sur le site publié et imprimez l'affiche.

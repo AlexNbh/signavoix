@@ -769,3 +769,20 @@ La suite complète passe, y compris la vidéo de référence de l'écran « Appr
 **Limite** : la lecture depuis une copie locale (URL `blob:`) est prise en charge par Safari iOS depuis longtemps, mais n'a pas été vérifiée ici sur un vrai iPhone.
 
 **Coût mesuré** : la vidéo est maintenant téléchargée entière avant d'être lue, au lieu d'être lue en flux. Sur un réseau lent simulé (1,5 Mbit/s, 150 ms de latence), le temps jusqu'à la première image d'une vidéo jamais vue passe de 261–393 ms à 273–474 ms (+10 à +80 ms, 5 vidéos testées). C'est imperceptible ; ensuite, la vidéo vient du téléphone. Une fois, sur le site en ligne, le vieux test `dictionnaire.test.js` a trouvé la vidéo de référence pas encore prête 1,5 s après (serveur froid). Le relancer l'a trouvée chargée.
+
+## 20/12/2026, 05 h 52 UTC : vérifier que l'app ne parle à aucun serveur tiers
+
+**Pourquoi** : la page de confidentialité promet que rien ne quitte le téléphone. Depuis hier, beaucoup de code a été ajouté (voix, vidéos gardées, phrases écrites…). Il fallait le **vérifier** plutôt que le supposer.
+
+**Mesuré** avec `tests/tiers.test.js`, qui écoute toutes les requêtes réseau pendant une utilisation complète : accueil, caméra, menus, phrases, dictionnaire avec lecture d'une vidéo, page de confidentialité.
+- Sur le site en ligne : 81 requêtes, toutes vers `alexnbh.github.io`. **Aucun autre serveur.**
+- En local : 38 requêtes, aucun tiers.
+- Seule exception, voulue et déjà indiquée : la transcription du bouton « Écouter » passe par Apple ou Google, via le navigateur et non via l'app. Elle n'est pas visible dans ce test.
+
+**Corrigé (mis en ligne)** :
+- La page de confidentialité liste maintenant ce qui est gardé sur le téléphone : signes, lettres, mots, phrases tapées (avec le moyen de les oublier), réglages et vidéos regardées.
+- Elle dit honnêtement que l'hébergeur (GitHub Pages) reçoit l'adresse IP à chaque téléchargement, comme tout hébergeur de site.
+- Le service worker laissait passer des requêtes vers des serveurs Google (gstatic, googleapis), un reste de l'époque où MediaPipe n'était pas embarqué. Elles ne servaient plus : elles sont supprimées.
+- Le README présente les fonctions ajoutées depuis hier.
+
+La suite complète passe, avec un test de plus (33 au total).

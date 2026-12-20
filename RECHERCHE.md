@@ -767,3 +767,5 @@ La suite complète passe.
 La suite complète passe, y compris la vidéo de référence de l'écran « Apprendre », qui utilise le même mécanisme.
 
 **Limite** : la lecture depuis une copie locale (URL `blob:`) est prise en charge par Safari iOS depuis longtemps, mais n'a pas été vérifiée ici sur un vrai iPhone.
+
+**Coût mesuré** : la vidéo est maintenant téléchargée entière avant d'être lue, au lieu d'être lue en flux. Sur un réseau lent simulé (1,5 Mbit/s, 150 ms de latence), le temps jusqu'à la première image d'une vidéo jamais vue passe de 261–393 ms à 273–474 ms (+10 à +80 ms, 5 vidéos testées). C'est imperceptible ; ensuite, la vidéo vient du téléphone. Une fois, sur le site en ligne, le vieux test `dictionnaire.test.js` a trouvé la vidéo de référence pas encore prête 1,5 s après (serveur froid). Le relancer l'a trouvée chargée.

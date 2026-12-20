@@ -811,3 +811,10 @@ La suite complète passe, avec un test de plus (33 au total).
 **Aucun n'a de licence**, donc rien n'est réutilisable légalement. Ce sont des projets d'étudiants, sans données nouvelles en LSF. L'idée des « signes d'urgence » rejoint ce que SignaVoix propose déjà, sous forme de phrases rapides plutôt que de signes reconnus.
 
 **Conclusion** : rien à reprendre.
+
+## 20/12/2026, 08 h 52 UTC : veille rapide
+
+- **MediaPipe** : pas de nouvelle version stable depuis la 1.5.0, déjà mesurée à 23 h 52. La 1.5.1 n'existe encore qu'en préversion.
+- **Affiche QR par lieu** (`qr.html`) : vérifiée, elle propose déjà les 6 lieux, dont l'urgence, et le nom du lieu.
+
+Rien de neuf à mettre en œuvre.

@@ -786,3 +786,14 @@ La suite complète passe, y compris la vidéo de référence de l'écran « Appr
 - Le README présente les fonctions ajoutées depuis hier.
 
 La suite complète passe, avec un test de plus (33 au total).
+
+## 20/12/2026, 06 h 52 UTC : publications 2026 sur l'apprentissage à partir de peu d'exemples
+
+**Cherché** : de nouveaux travaux sur la reconnaissance de signes appris avec peu d'exemples et personnalisée sur l'appareil, à partir des points de MediaPipe.
+
+**Trouvé** :
+- [arXiv 2603.09213](https://arxiv.org/abs/2603.09213) (mars 2026, CC BY-NC-ND 4.0). Il apprend des signes en peu d'exemples, d'une langue des signes à l'autre, à partir des **angles entre articulations** de la main (20 valeurs). Nous avions déjà mesuré cette piste le 18/12 à 21 h 52 : 3 → 6 sur 88, non significatif. L'article porte sur des signes **statiques**, donc proche de notre alphabet plus que des signes en mouvement.
+- Hastavāṇī (actes BIORISE 2026, hors arXiv). Système dans le navigateur, avec les points des mains et du buste de MediaPipe et une personnalisation à partir des enregistrements vérifiés de la personne. C'est la même architecture que SignaVoix : rien à reprendre, mais une validation de l'approche.
+- [arXiv 2512.10562](https://arxiv.org/abs/2512.10562) (décembre 2025). Réseaux « prototypiques » sur squelette pour l'ASL. Cela correspond à la piste « empreinte » déjà mesurée le 18/12 sur le dictionnaire, insuffisante d'un signeur à l'autre.
+
+**Conclusion** : rien de neuf à mettre en œuvre. Les trois pistes rejoignent ce que SignaVoix fait déjà ou a déjà mesuré. Le texte complet d'arXiv reste inaccessible depuis cet environnement, ce qui limite la lecture aux résumés.

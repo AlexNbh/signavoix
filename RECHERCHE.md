@@ -666,3 +666,20 @@ La suite complète passe.
 Dans tous les cas, les boutons restent entièrement visibles et la transcription ne chevauche pas le reste. La suite complète passe.
 
 **Limite** : l'image affichée est plus étroite (58 % de l'écran), mais le modèle analyse toujours l'image complète de la caméra. Seul l'affichage change, pas la reconnaissance.
+
+## 20/12/2026, 00 h 52 UTC (recherche de 23 h 52) : MediaPipe 1.5.0 mesuré, pas de mise à jour
+
+**Trouvé** : MediaPipe Tasks Vision **1.5.0** est paru sur npm le 18/12/2026 (Apache 2.0). Une 1.5.1 est déjà en préversion (rc du 19/12). Toujours aucune note de version publiée.
+
+**Mesuré** avec le même banc d'essai que pour la 1.4.0 (`tools/bench/mediapipe.js`) : 712 images de 20 vidéos du dictionnaire, mêmes modèles, Chromium sur processeur, deux passages.
+
+| | 0.10.21 (actuelle) | 1.5.0 |
+|---|---|---|
+| temps par image, mains | 79,6 / 80,0 ms | 79,7 / 79,5 ms (identique) |
+| temps par image, buste | 30,0 / 29,9 ms | 29,6 / 29,2 ms |
+| mains trouvées par image | 1,080 | 1,147 (+6 %) |
+| poignets visibles (selon le buste) où une main est trouvée | 450 / 1 270 | 462 / 1 270 (+1 %) |
+
+La 1.5.0 n'est plus plus lente, contrairement à la 1.4.0. Elle trouve 6 % de mains en plus. Mais sur ces 48 mains supplémentaires, seules 13 tombent sur un poignet que le modèle du buste voit. Les 35 autres ne correspondent à aucun poignet, et il pourrait s'agir de fausses détections. Le gain réel ne porte donc que sur 1 % des poignets visibles. Les points ne sont identiques que sur 220 images sur 712 : le moteur a de nouveau changé.
+
+**Décision : pas de mise à jour.** Le gain est minime et douteux, alors qu'un changement de moteur risque de modifier la reconnaissance des signes déjà appris. Il faudrait le vérifier sur un vrai iPhone. Prochaine vérification à la sortie de la 1.5.1 ou d'une note de version.

@@ -746,3 +746,24 @@ Le texte dit, les boutons et le bandeau d'état ne sont pas recouverts non plus.
 - maintenant : aucun code exécuté, « Café » importé, aucune clé de lettre invalide gardée.
 
 La suite complète passe.
+
+## 20/12/2026, 04 h 52 UTC : vidéos du dictionnaire sans réseau
+
+**Suite de 07 h 52** (19/12), où l'on avait noté que les vidéos du dictionnaire ne sont pas gardées hors ligne. Sans réseau, toucher un mot entendu ou chercher un signe ouvrait une fenêtre **noire, sans explication**, même pour un signe déjà regardé, à moins qu'il ne soit resté par hasard dans le cache du navigateur. Les 1 144 vidéos pèsent 23 Mo : les télécharger toutes d'avance serait trop lourd pour un forfait mobile.
+
+**Fait (mis en ligne)** :
+- Chaque vidéo regardée est gardée sur le téléphone, dans un cache à part (`sv-videos`, 60 vidéos au plus, soit environ 1,2 Mo). Elle est lue depuis cette copie, ce qui évite aussi la question des requêtes « Range » de Safari.
+- Ce cache survit aux mises à jour de l'app : le service worker ne l'efface plus.
+- Si la vidéo est indisponible, un message s'affiche : « Vidéo indisponible sans réseau. Les signes déjà regardés restent disponibles hors ligne. »
+- La vidéo est vraiment libérée à la fermeture (`load()`), et pas seulement cachée.
+
+**Mesuré** avec `tests/dico-hors-ligne.test.js` (réseau coupé après une première consultation) :
+
+| | Avant | Maintenant |
+|---|---|---|
+| signe déjà regardé, sans réseau | écran noir | la vidéo se lit |
+| signe jamais regardé, sans réseau | écran noir, sans message | message clair |
+
+La suite complète passe, y compris la vidéo de référence de l'écran « Apprendre », qui utilise le même mécanisme.
+
+**Limite** : la lecture depuis une copie locale (URL `blob:`) est prise en charge par Safari iOS depuis longtemps, mais n'a pas été vérifiée ici sur un vrai iPhone.

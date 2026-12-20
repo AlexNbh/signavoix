@@ -1011,15 +1011,30 @@ function renderDict() {
 }
 $('dictSearch').oninput = renderDict; $('dictCat').onchange = renderDict;
 $('dictList').onclick = e => { const k = e.target.dataset.k; if (k) showSign(dict.find(k)); };
+// Vidéos du dictionnaire : celles déjà regardées sont gardées sur le téléphone (60 au plus, environ 1,2 Mo)
+// pour se revoir sans réseau. Lues depuis une copie locale (blob), sinon directement en ligne.
+const VIDS = 'sv-videos', OFFLINE_VID = 'Vidéo indisponible sans réseau. Les signes déjà regardés restent disponibles hors ligne.';
+async function playVideo(vid, url, onFail) {
+  vid.dataset.want = url; let src = url;
+  try {
+    const c = await caches.open(VIDS); let r = await c.match(url);
+    if (!r) { r = await fetch(url); if (r.ok) { await c.put(url, r.clone()); const ks = await c.keys(); for (const k of ks.slice(0, Math.max(0, ks.length - 60))) c.delete(k); } }
+    if (r?.ok) src = URL.createObjectURL(await r.blob());
+  } catch {}
+  if (vid.dataset.want !== url) { if (src.startsWith('blob:')) URL.revokeObjectURL(src); return; } // une autre vidéo a été demandée entre-temps
+  if (vid._blob) URL.revokeObjectURL(vid._blob); vid._blob = src.startsWith('blob:') ? src : null;
+  vid.onerror = () => onFail?.();
+  vid.src = src; vid.play().catch(() => {});
+}
 function showSign(m, i = 0) {
   if (!m) return; popWord = m;
   const v = m.v[i % m.v.length], vid = $('popVid');
-  vid.src = dict.url(v); vid.play().catch(() => {});
+  playVideo(vid, dict.url(v), () => { $('popCap').querySelector('small').textContent = OFFLINE_VID; });
   $('popCap').innerHTML = `<b>${esc(m.mot)}</b><small>Signe de ${esc(dict.author(v))}${m.v.length > 1 ? ` · <a href="#" data-i="${i + 1}">autre version</a>` : ''}</small>`;
   $('vidPop').hidden = false;
 }
 $('popCap').onclick = e => { if (e.target.dataset.i) { e.preventDefault(); showSign(popWord, +e.target.dataset.i); } };
-const closePop = () => { $('vidPop').hidden = true; $('popVid').pause(); $('popVid').removeAttribute('src'); };
+const closePop = () => { const v = $('popVid'); $('vidPop').hidden = true; v.pause(); v.onerror = null; v.dataset.want = ''; v.removeAttribute('src'); v.load(); if (v._blob) { URL.revokeObjectURL(v._blob); v._blob = null; } };
 $('popClose').onclick = closePop;
 $('vidPop').onclick = e => { if (e.target.id === 'vidPop') closePop(); };
 $('popLearn').onclick = () => {
@@ -1040,9 +1055,8 @@ function onLearnText() {
 }
 function showRef(m, i) {
   const v = m.v[i % m.v.length], vid = $('refVid');
-  if (vid.dataset.v !== v) { vid.dataset.v = v; vid.src = dict.url(v); }
-  vid.play().catch(() => {});
   $('refCap').textContent = `Signe du dictionnaire (${dict.author(v)}) — faites-le à votre façon.`;
+  if (vid.dataset.v !== v) { vid.dataset.v = v; playVideo(vid, dict.url(v), () => { $('refCap').textContent = OFFLINE_VID; }); } else vid.play().catch(() => {});
   $('refSrc').innerHTML = m.v.length > 1 ? m.v.map((x, j) => `<button data-i="${j}" class="${j === i % m.v.length ? 'on' : ''}">${esc(dict.author(x))}</button>`).join('') : '';
   $('refBox').hidden = false;
 }

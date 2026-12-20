@@ -213,7 +213,7 @@ function startListening() {
       const r = e.results[i], t = (r[0]?.transcript || '').trim(), c = r[0]?.confidence;
       if (!t) continue;
       if (!r.isFinal) { interim += ' ' + t; continue; }
-      const last = finals.at(-1);
+      const last = finals[finals.length - 1]; // pas .at() : absent avant iOS 15.4
       if (last && t.toLowerCase().startsWith(last.t.toLowerCase()) && (t.length > last.t.length || c === 0 || last.c === 0)) finals[finals.length - 1] = { t, c: Math.max(c || 0, last.c || 0) };
       else if (last && last.t.toLowerCase().startsWith(t.toLowerCase()) && (c === 0 || last.c === 0)) continue;
       else finals.push({ t, c });

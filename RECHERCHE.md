@@ -818,3 +818,13 @@ La suite complète passe, avec un test de plus (33 au total).
 - **Affiche QR par lieu** (`qr.html`) : vérifiée, elle propose déjà les 6 lieux, dont l'urgence, et le nom du lieu.
 
 Rien de neuf à mettre en œuvre.
+
+## 20/12/2026, 09 h 52 UTC : compatibilité des ajouts récents avec les anciens iPhone
+
+**Vérifié** : le code ajouté depuis le 19/12 utilise-t-il des fonctions JavaScript ou CSS trop récentes ? Le contrôle du 19/12 à 11 h 52 garantissait iOS 15.
+
+**Trouvé : 1 cas.** La correction de la transcription (16 h 52) utilisait `Array.prototype.at()`, qui n'existe qu'à partir de Safari **15.4**. Sur un iPhone en iOS 15.0 à 15.3, chaque résultat de la dictée aurait déclenché une erreur : plus aucune transcription de l'interlocuteur.
+
+Rien d'autre trouvé. Aucune trace de `static {}`, `findLast`, `toSorted`, `structuredClone`, `:has()`, `dvh` ou `@container`.
+
+**Corrigé (mis en ligne)** : `finals[finals.length - 1]` à la place. La suite complète passe, dont `transcription.test.js` (6/6).

@@ -172,3 +172,14 @@ label.check[hidden]{display:none}
 }
 .qgrid .linkish,.linkish{all:unset;cursor:pointer;color:#ffb547;text-decoration:underline;font-size:14px;min-height:32px;display:inline-flex;align-items:center}
 .qgrid > p{grid-column:1/-1;margin:2px 0 6px}
+
+/* Phrase en grand pour l'interlocuteur : noir sur blanc, lisible au soleil et de loin */
+#show{position:fixed;inset:0;z-index:50;background:#fff;color:#000;display:flex;flex-direction:column;padding:max(12px,env(safe-area-inset-top)) 16px max(12px,env(safe-area-inset-bottom))}
+#show[hidden]{display:none}
+#showTxt{flex:1;margin:0;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:800;line-height:1.1;overflow:hidden}
+#showTxt.casse{overflow-wrap:anywhere}
+#show.flip #showTxt{transform:rotate(180deg)}
+#showBar{display:flex;gap:8px}
+#btnShow{float:right;width:44px;height:44px;margin:0 0 4px 8px;padding:0;border-radius:12px;font-size:22px;background:#000a;border:1px solid #ffffff44}
+#btnShow[hidden]{display:none}
+#showBar button{flex:1;min-height:48px;background:#111;color:#fff;border:0;border-radius:12px;font-size:16px}

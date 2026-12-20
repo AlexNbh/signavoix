@@ -40,6 +40,7 @@
     <div id="guess"><span id="guessTxt"></span><i id="guessBar"></i></div>
     <div id="choices" hidden></div>
     <div id="spellBox" hidden></div>
+    <button id="btnShow" aria-label="Montrer la phrase en grand à l'interlocuteur" title="Montrer en grand" hidden>⤢</button>
     <p id="said" aria-live="assertive"></p>
     <p id="voiceWarn" role="alert" hidden></p>
     <div id="phrase"></div>
@@ -155,7 +156,7 @@
         <input id="typeSay" type="text" autocomplete="off" placeholder="Votre message" enterkeyhint="send">
         <button id="typeGo" class="primary">Dire</button>
       </div>
-      <div class="row"><button data-close>Fermer</button></div>
+      <div class="row"><button id="quickShow" disabled>Montrer en grand la dernière phrase</button><button data-close>Fermer</button></div>
     </div>
   </section>
 
@@ -227,6 +228,11 @@
     </div>
   </section>
 </main>
+<!-- Phrase en très grand, pour l'interlocuteur (bruit, voix inaudible, guichet derrière une vitre) -->
+<div id="show" role="dialog" aria-modal="true" aria-label="Phrase en grand" hidden>
+  <p id="showTxt" lang="fr"></p>
+  <div id="showBar"><button id="showFlip" aria-label="Retourner pour la personne en face">Retourner ⟲</button><button id="showClose">Fermer</button></div>
+</div>
 <script type="module" src="app.js"></script>
 </body>
 </html>

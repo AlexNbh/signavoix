@@ -863,3 +863,23 @@ Rien ne change pour les autres navigateurs. Ce n'est pas encore vérifié sur un
 **Fait.** N'importe quel toucher ou touche du clavier relance la piste si elle est en pause (`rearmAudio`, écouteurs passifs sur touchend, click et keydown). Ça ne fait rien d'autre.
 
 **Mesure** (`tests/reprise-son.test.js`, règle « lecture seulement pendant un geste » d'iOS reproduite) : après une interruption, piste relancée au premier geste dans 0 cas sur 2 avant, 2 sur 2 après. Pas encore vérifié sur un vrai iPhone.
+
+## 20/12/2026, 12 h 52 UTC : quand la voix ne s'entend pas (bruit, guichet) : montrer la phrase en grand
+
+**Cherché.** Que font les applis de communication par synthèse vocale (CAA) quand la voix est couverte par le bruit ? Angle « retours d'usage d'apps comparables », côté interlocuteur.
+
+**Trouvé.** Presque toutes ont un mode « plein écran » qu'on peut retourner pour la personne en face. Les avis d'utilisateurs le citent pour les pièces bruyantes. Exemples : [Speech Assistant AAC](https://apps.apple.com/us/app/speech-assistant-aac/id1139762358), [Speaxt](https://apps.apple.com/us/app/id1461772589), [Proloquo4Text](https://apps.apple.com/us/app/proloquo4text-aac/id751646884), [Spoken](https://play.google.com/store/apps/details?id=com.spoken.app) (« Show Large »), [Listen and Speak](https://apple.co/2NUQQEh), [Flip Writer AAC](https://apps.apple.com/us/app/flip-writer-aac-unique-supports-for-speech-hearing/id946640730) (deux affichages face à face). Ce sont des applis payantes et fermées : seule l'idée est reprise, pas de code. SignaVoix n'avait rien d'équivalent. La phrase dite s'affiche bien (26 à 42 px), mais en blanc sur la vidéo, illisible à plus d'un mètre ou au soleil.
+
+**Fait.**
+- Un bouton ⤢ apparaît à côté de la phrase dite dès qu'une phrase a été prononcée. Il est placé à côté de la phrase et pas dans la barre du bas : un bouton de plus y ajoutait une troisième rangée sur un écran de 360 px, au détriment de la caméra (mesuré). Un bouton « Montrer en grand la dernière phrase » est aussi dans la feuille des phrases.
+- Plein écran noir sur blanc. La taille est ajustée par recherche dichotomique pour remplir l'écran sans couper de mot. « Retourner ⟲ » pivote le texte de 180° pour la personne en face. Toucher le texte, « Fermer » ou Échap ferme, et le focus revient où il était.
+
+**Mesure** (`tests/montrer.test.js`, portrait 390 × 844 et paysage) :
+
+| Phrase | Avant (`#said`) | Après |
+|---|---|---|
+| « Bonjour » | 27 px | 100 px (paysage : 228 px) |
+| Phrase de 10 mots | 27 px | 78 px |
+| Phrase de 17 mots | 27 px | 63 px |
+
+Le texte tient toujours dans l'écran, sans mot coupé. axe : 0 violation (feuille, plein écran retourné, écran principal). La barre du bas garde 2 rangées à 360, 390 et 844 px.

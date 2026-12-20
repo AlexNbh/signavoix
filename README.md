@@ -19,6 +19,7 @@ Une personne sourde ou malentendante scanne un QR code, signe devant la caméra 
 - **Retour de l'interlocuteur** : sa parole est transcrite en grand à l'écran.
 - **Phrases rapides** adaptées au lieu (`?lieu=pharmacie|medecin|guichet|restaurant|urgence`) et saisie de texte.
 - **Parler sans caméra** : phrases toutes prêtes et clavier dès l'accueil (en rouge et en premier avec `?lieu=urgence`) ; les phrases déjà tapées reviennent en un toucher ; les abréviations tapées sont dites en entier (« RDV » → « rendez-vous »).
+- **Montrer en grand** : le bouton ⤢ affiche la dernière phrase en plein écran, noir sur blanc, et la retourne pour la personne en face (bruit, guichet derrière une vitre).
 - **Pensée pour une personne qui n'entend pas la voix** : pastille pendant que le téléphone parle, alerte si la voix ne sort pas, choix automatique d'une voix française de la bonne région (jamais robotique), écran gardé allumé.
 - Mise en page à l'horizontale (caméra à gauche, textes à droite), option gaucher, export et import (fusion) de tout ce que l'app a appris, fonctionnement hors-ligne après la première visite (y compris les vidéos du dictionnaire déjà regardées).
 - **Vie privée** : aucun serveur tiers contacté (vérifié par `tests/tiers.test.js`) ; voir `confidentialite.html`.

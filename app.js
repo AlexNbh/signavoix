@@ -144,7 +144,7 @@ for (const ev of ['touchend', 'click', 'keydown']) document.addEventListener(ev,
 function speak(text, { interrupt = false } = {}) {
   text = (text || '').trim();
   if (!text) return;
-  lastSpoken = text;
+  lastSpoken = text; $('btnShow').hidden = false; $('quickShow').disabled = false;
   $('said').textContent = text; // toujours affiché aussi, lisible par l'interlocuteur
   if (!synth) { setStatus('Voix indisponible sur ce navigateur', 'bad'); return; }
   if (interrupt) synth.cancel();
@@ -1203,6 +1203,31 @@ $('btnQuick').onclick = () => { renderQuick(); openSheet('quick'); };
 $('openMenu').onclick = () => { loadVoices(); syncSettingsUI(); openSheet('menu'); };
 $('btnUndo').onclick = () => { if (pending && phraseWords.length === pending.n) rejectPending(); phraseWords.pop(); renderPhrase(); };
 $('btnRepeat').onclick = () => speak(lastSpoken, { interrupt: true });
+
+// Montrer la phrase en très grand à l'interlocuteur : quand la voix ne s'entend pas (bruit, vitre
+// d'un guichet, personne malentendante en face). Taille ajustée pour remplir l'écran.
+function fitShow() {
+  const el = $('showTxt'), t = el.firstChild; let lo = 16, hi = 400;
+  if (!t) return;
+  el.classList.remove('casse');
+  const trop = () => t.offsetHeight > el.clientHeight || t.scrollWidth > el.clientWidth;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; el.style.fontSize = m + 'px'; trop() ? hi = m : lo = m; }
+  el.style.fontSize = lo + 'px';
+  if (trop()) el.classList.add('casse'); // un mot trop long même en petit (adresse, lien) : on le coupe
+}
+let showBack = null;
+function openShow() {
+  if (!lastSpoken) return;
+  showBack = document.activeElement;
+  const sp = document.createElement('span'); sp.textContent = lastSpoken; $('showTxt').replaceChildren(sp); $('show').hidden = false; fitShow(); $('showClose').focus();
+}
+function closeShow() { $('show').hidden = true; $('show').classList.remove('flip'); showBack?.focus?.(); }
+$('btnShow').onclick = openShow; $('quickShow').onclick = openShow;
+$('showFlip').onclick = () => $('show').classList.toggle('flip');
+$('showClose').onclick = closeShow;
+$('showTxt').onclick = closeShow;
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('show').hidden) closeShow(); });
+addEventListener('resize', () => { if (!$('show').hidden) fitShow(); });
 $('flipCam').onclick = async () => { settings.facing = settings.facing === 'user' ? 'environment' : 'user'; saveSettings(); try { await startCamera(); } catch (e) { setStatus('Caméra indisponible', 'bad'); } };
 
 function syncSettingsUI() {

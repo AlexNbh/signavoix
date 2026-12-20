@@ -169,3 +169,5 @@ label.check[hidden]{display:none}
   #dock button{min-height:44px;padding:0 12px}
   #frameHint,#awakeTip{left:29%;max-width:54vw}
 }
+.qgrid .linkish,.linkish{all:unset;cursor:pointer;color:#ffb547;text-decoration:underline;font-size:14px;min-height:32px;display:inline-flex;align-items:center}
+.qgrid > p{grid-column:1/-1;margin:2px 0 6px}

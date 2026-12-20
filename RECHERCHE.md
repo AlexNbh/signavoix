@@ -683,3 +683,17 @@ Dans tous les cas, les boutons restent entièrement visibles et la transcription
 La 1.5.0 n'est plus plus lente, contrairement à la 1.4.0. Elle trouve 6 % de mains en plus. Mais sur ces 48 mains supplémentaires, seules 13 tombent sur un poignet que le modèle du buste voit. Les 35 autres ne correspondent à aucun poignet, et il pourrait s'agir de fausses détections. Le gain réel ne porte donc que sur 1 % des poignets visibles. Les points ne sont identiques que sur 220 images sur 712 : le moteur a de nouveau changé.
 
 **Décision : pas de mise à jour.** Le gain est minime et douteux, alors qu'un changement de moteur risque de modifier la reconnaissance des signes déjà appris. Il faudrait le vérifier sur un vrai iPhone. Prochaine vérification à la sortie de la 1.5.1 ou d'une note de version.
+
+## 20/12/2026, 00 h 52 UTC : redire une phrase déjà écrite d'un seul toucher
+
+**Constat** : les phrases tapées au clavier (« Je voudrais un café allongé sans sucre ») reviennent souvent d'un jour à l'autre : commande habituelle, présentation, adresse. Il fallait pourtant les retaper à chaque fois. Les phrases toutes prêtes de l'app sont générales, pas celles de la personne.
+
+**Fait (mis en ligne)** :
+- Chaque phrase tapée est gardée sur le téléphone (30 au plus).
+- Les 8 plus utiles, c'est-à-dire écrites souvent et récemment, apparaissent en tête des phrases rapides sous « Déjà écrites ».
+- Le lien « Oublier les phrases écrites » efface tout, utile si le téléphone est prêté.
+- Ces phrases font partie de la sauvegarde et sont fusionnées à l'import, comme les autres données personnelles.
+
+**Mesuré** avec `tests/phrases-ecrites.test.js` : après rechargement, la phrase de 38 caractères se redit en 1 toucher au lieu de 38 frappes, et « Oublier » la retire bien. La suite complète passe.
+
+Note : `lumiere.test.js` a échoué une fois pendant la suite complète (54 / 57 images sombres détectées au lieu de 57, parce que la machine était très chargée), puis est passé seul (57 / 57). Ce test est sensible à la charge du processeur, car la mesure de luminosité ne se fait qu'une fois par seconde. Ce n'est pas lié à ce changement.

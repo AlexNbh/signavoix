@@ -1095,7 +1095,7 @@ $('exportV').onclick = async () => {
   }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); markBackup();
 };
-const PERSO = ['sv_letters', 'sv_words', 'sv_ctx'];
+const PERSO = ['sv_letters', 'sv_words', 'sv_ctx', 'sv_typed'];
 const sumCounts = (a = {}, b = {}) => { const o = { ...a }; for (const [k, n] of Object.entries(b)) if (typeof n === 'number') o[k] = (o[k] || 0) + n; return o; };
 function mergePerso(extra) {
   if (!extra || typeof extra !== 'object') return false;
@@ -1105,6 +1105,7 @@ function mergePerso(extra) {
   try {
     if (extra.sv_letters) { const m = cur('sv_letters'); for (const [l, ex] of Object.entries(extra.sv_letters)) if (Array.isArray(ex)) m[l] = (m[l] || []).concat(ex.filter(x => Array.isArray(x) && x.length === 60)).slice(-6); ls.setItem('sv_letters', JSON.stringify(m)); done = true; }
     if (extra.sv_words) { const m = cur('sv_words'); for (const [k, e] of Object.entries(extra.sv_words)) if (e?.w) m[k] = { w: e.w, n: (m[k]?.n || 0) + (+e.n || 0) }; ls.setItem('sv_words', JSON.stringify(m)); done = true; }
+    if (Array.isArray(extra.sv_typed)) { const m = new Map(); for (const x of [...extra.sv_typed, ...(Array.isArray(cur('sv_typed')) ? cur('sv_typed') : [])]) if (typeof x?.t === 'string') { const k = x.t.toLowerCase(), o = m.get(k); m.set(k, { t: x.t, n: (o?.n || 0) + (+x.n || 1), d: Math.max(o?.d || 0, +x.d || 0) }); } ls.setItem('sv_typed', JSON.stringify([...m.values()].sort((a, b) => b.d - a.d).slice(0, 30))); done = true; }
     if (extra.sv_ctx) { const m = cur('sv_ctx'); ls.setItem('sv_ctx', JSON.stringify({ bi: sumCounts(m.bi, extra.sv_ctx.bi), uni: sumCounts(m.uni, extra.sv_ctx.uni) })); done = true; }
   } catch { return false; }
   return done;
@@ -1143,10 +1144,25 @@ function renderQuick() {
   const block = (title, list) => list.length ? `<h3>${title}</h3>` + list.map(p => `<button>${esc(p)}</button>`).join('') : '';
   // L'urgence est toujours proposée (en tête si le QR code est celui d'un lieu d'urgence, sinon en bas)
   const urg = block('Urgence', PLACES.urgence.p) + '<p class="small sos">Pour joindre vous-même les secours : <a href="sms:114">SMS au 114</a> ou l\'appli <a href="https://www.urgence114.fr" target="_blank" rel="noopener">Urgence 114</a> (visio en LSF, tchat), gratuit, jour et nuit.</p>';
-  $('quickList').innerHTML = (place === 'urgence' ? urg : place !== 'general' ? block(PLACES[place].n.replace('· ', ''), PLACES[place].p) : '') + block('Essentiel', PLACES.general.p) + block('Mes signes', own) + (place !== 'urgence' ? urg : '');
+  const typed = typedTop(); const mine = typed.length ? block('Déjà écrites', typed) + '<p class="small"><button type="button" class="linkish" id="typedClear">Oublier les phrases écrites</button></p>' : '';
+  $('quickList').innerHTML = (place === 'urgence' ? urg : place !== 'general' ? block(PLACES[place].n.replace('· ', ''), PLACES[place].p) : '') + mine + block('Essentiel', PLACES.general.p) + block('Mes signes', own) + (place !== 'urgence' ? urg : '');
 }
-$('quickList').onclick = e => { if (e.target.tagName === 'BUTTON') { speak(e.target.textContent, { interrupt: true }); feedback(); } };
-$('typeGo').onclick = () => { speak($('typeSay').value, { interrupt: true }); $('typeSay').value = ''; };
+$('quickList').onclick = e => { if (e.target.id === 'typedClear') { ls.removeItem('sv_typed'); renderQuick(); return; } if (e.target.tagName === 'BUTTON') { speak(e.target.textContent, { interrupt: true }); feedback(); } };
+// Phrases déjà écrites : redites d'un toucher au lieu d'être retapées (gardées sur le téléphone seulement).
+function typedList() { try { return JSON.parse(ls.getItem('sv_typed') || '[]'); } catch { return []; } }
+function rememberTyped(t) {
+  t = t.trim().replace(/\s+/g, ' '); if (t.length < 2 || t.length > 200) return;
+  const L = typedList().filter(x => x.t.toLowerCase() !== t.toLowerCase());
+  const old = typedList().find(x => x.t.toLowerCase() === t.toLowerCase());
+  L.unshift({ t, n: (old?.n || 0) + 1, d: Date.now() });
+  ls.setItem('sv_typed', JSON.stringify(L.slice(0, 30)));
+}
+function typedTop() { // les plus utiles : souvent et récemment écrites
+  const now = Date.now();
+  return typedList().map(x => ({ ...x, s: Math.log2(1 + x.n) + 2 * Math.exp(-(now - x.d) / 864e5 / 7) }))
+    .sort((a, b) => b.s - a.s).slice(0, 8).map(x => x.t);
+}
+$('typeGo').onclick = () => { const t = $('typeSay').value; if (!t.trim()) return; speak(t, { interrupt: true }); rememberTyped(t); $('typeSay').value = ''; renderQuick(); };
 $('typeSay').onkeydown = e => { if (e.key === 'Enter') $('typeGo').click(); };
 
 /* ---------------- Interface ---------------- */

@@ -1030,3 +1030,8 @@ Le texte affiché à l'écran ne change pas. axe : 0 violation. Pas encore test�
 
 - **Pas de changement.** Ajouter la marge réduit la taille des modules et fait plus de mal que de bien. La correction L ne gagne qu'un ou deux essais (dans le bruit de la mesure) et résiste moins aux reflets et aux affiches abîmées.
 - Le levier efficace reste la taille du QR à l'écran : le plein écran est déjà au maximum.
+
+## 20/12/2026, 21 h 52 UTC : veille rapide (rien de neuf)
+
+- MediaPipe tasks-vision : toujours 1.5.0 en stable (1.5.1 seulement en rc).
+- Dépôts GitHub créés depuis le 19/12 sur la langue des signes : une quinzaine, tous pour d'autres langues des signes (arabe, ASL, indienne, pakistanaise, chinoise), sans étoile, souvent sans licence. Rien pour la LSF ou la LSFB, rien de réutilisable.

@@ -1011,3 +1011,22 @@ L'effet réel sur iOS 26.6 n'est pas vérifiable ici (il faut un iPhone).
 - Après : 4 annonces, 82 caractères (×1,0).
 
 Le texte affiché à l'écran ne change pas. axe : 0 violation. Pas encore testé avec une vraie plage braille.
+
+## 20/12/2026, 20 h 52 UTC : débit de la voix et lisibilité du QR code (mesuré, rien changé)
+
+**1. Débit de la voix pour un interlocuteur âgé ou dans le bruit.** La vitesse par défaut est 1,05.
+- [Tiffin & Gordon-Hickey, JAAA 2018](https://www.thieme-connect.com/products/ejournals/html/10.3766/jaaa.16159) : dans le bruit, la parole rapide est la moins bien comprise, et le débit normal donne les meilleurs résultats.
+- Pour la voix de synthèse, ralentir n'aide pas toujours ([Weill Cornell 2007](https://vivo.weill.cornell.edu/display/pubid17315840)). [Wolters et al. 2007](https://www.cs.stir.ac.uk/~kjt/research/match/resources/documents/isca07-wolters.pdf) : des mots familiers et du contexte aident davantage.
+- **Pas de changement.** 1,05 reste proche du débit normal, et les réglages proposent déjà des voix plus lentes. Un nouveau défaut ne toucherait d'ailleurs que les nouveaux utilisateurs, puisque la vitesse est enregistrée avec les réglages.
+
+**2. Lisibilité du QR code de l'app filmé par un autre téléphone.** La norme QR demande une marge claire de 4 modules ; l'app n'en a qu'environ 1,5 à 2 (la marge blanche de la boîte), sur un fond sombre.
+- Banc d'essai : capture de la zone, fond sombre compris, puis réduite (distance : 6 échelles) et floutée (mise au point : 4 niveaux), décodée par [jsQR](https://github.com/cozmo/jsQR) (Apache-2.0). 24 essais par écran.
+
+| Variante | Accueil (ordinateur) | Plein écran (téléphone) |
+|---|---|---|
+| Actuel (correction M, sans marge) | 13/24 | 14/24 |
+| Marge de 4 modules | 10/24 | 9/24 (pire : modules plus petits) |
+| Correction L (moins de modules) | 15/24 | 15/24 |
+
+- **Pas de changement.** Ajouter la marge réduit la taille des modules et fait plus de mal que de bien. La correction L ne gagne qu'un ou deux essais (dans le bruit de la mesure) et résiste moins aux reflets et aux affiches abîmées.
+- Le levier efficace reste la taille du QR à l'écran : le plein écran est déjà au maximum.

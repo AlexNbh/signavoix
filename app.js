@@ -1103,9 +1103,9 @@ function mergePerso(extra) {
   const cur = k => { try { return JSON.parse(ls.getItem(k)) || {}; } catch { return {}; } };
   let done = false;
   try {
-    if (extra.sv_letters) { const m = cur('sv_letters'); for (const [l, ex] of Object.entries(extra.sv_letters)) if (Array.isArray(ex)) m[l] = (m[l] || []).concat(ex.filter(x => Array.isArray(x) && x.length === 60)).slice(-6); ls.setItem('sv_letters', JSON.stringify(m)); done = true; }
-    if (extra.sv_words) { const m = cur('sv_words'); for (const [k, e] of Object.entries(extra.sv_words)) if (e?.w) m[k] = { w: e.w, n: (m[k]?.n || 0) + (+e.n || 0) }; ls.setItem('sv_words', JSON.stringify(m)); done = true; }
-    if (Array.isArray(extra.sv_typed)) { const m = new Map(); for (const x of [...extra.sv_typed, ...(Array.isArray(cur('sv_typed')) ? cur('sv_typed') : [])]) if (typeof x?.t === 'string') { const k = x.t.toLowerCase(), o = m.get(k); m.set(k, { t: x.t, n: (o?.n || 0) + (+x.n || 1), d: Math.max(o?.d || 0, +x.d || 0) }); } ls.setItem('sv_typed', JSON.stringify([...m.values()].sort((a, b) => b.d - a.d).slice(0, 30))); done = true; }
+    if (extra.sv_letters) { const m = cur('sv_letters'); for (const [l, ex] of Object.entries(extra.sv_letters)) if (/^[a-z]$/.test(l) && Array.isArray(ex)) m[l] = (m[l] || []).concat(ex.filter(x => Array.isArray(x) && x.length === 60)).slice(-6); ls.setItem('sv_letters', JSON.stringify(m)); done = true; }
+    if (extra.sv_words) { const m = cur('sv_words'); for (const [k, e] of Object.entries(extra.sv_words)) if (typeof e?.w === 'string' && e.w.length <= 40) m[k] = { w: e.w, n: (m[k]?.n || 0) + (+e.n || 0) }; ls.setItem('sv_words', JSON.stringify(m)); done = true; }
+    if (Array.isArray(extra.sv_typed)) { const m = new Map(); for (const x of [...extra.sv_typed, ...(Array.isArray(cur('sv_typed')) ? cur('sv_typed') : [])]) if (typeof x?.t === 'string' && x.t.length <= 200) { const k = x.t.toLowerCase(), o = m.get(k); m.set(k, { t: x.t, n: (o?.n || 0) + (+x.n || 1), d: Math.max(o?.d || 0, +x.d || 0) }); } ls.setItem('sv_typed', JSON.stringify([...m.values()].sort((a, b) => b.d - a.d).slice(0, 30))); done = true; }
     if (extra.sv_ctx) { const m = cur('sv_ctx'); ls.setItem('sv_ctx', JSON.stringify({ bi: sumCounts(m.bi, extra.sv_ctx.bi), uni: sumCounts(m.uni, extra.sv_ctx.uni) })); done = true; }
   } catch { return false; }
   return done;
@@ -1113,14 +1113,18 @@ function mergePerso(extra) {
 $('importV').onchange = async e => {
   try {
     const data = JSON.parse(await e.target.files[0].text());
-    for (const v of data.vocab || []) {
+    // un fichier abîmé ou fabriqué : on garde ce qui est valide au lieu de tout refuser
+    const okText = t => typeof t === 'string' && t.trim().length > 0 && t.length <= 80;
+    const list = (Array.isArray(data.vocab) ? data.vocab : []).filter(v => v && typeof v === 'object' && okText(v.text));
+    for (const v of list) {
+      if (!Array.isArray(v.samples)) delete v.samples; if (!Array.isArray(v.raw)) v.raw = []; if (!Array.isArray(v.auto)) v.auto = [];
       restore(v); // ancien format sans points bruts : mot gardé, exemples à refaire
       const ex = vocab.find(x => x.text.toLowerCase() === v.text.toLowerCase());
       if (ex) { restore(ex); ex.samples = ex.samples.concat(v.samples).slice(-8); ex.raw = ex.raw.concat(v.raw).slice(-8); } else vocab.push(v);
     }
     vocab.forEach(calibrate); await saveVocab(); compile(); renderVocab(); renderSuggest();
     const merged = mergePerso(data.extra);
-    setStatus(`${data.vocab?.length || 0} signes importés` + (merged ? ', avec vos lettres et vos mots' : ''));
+    setStatus(`${list.length} signes importés` + (merged ? ', avec vos lettres et vos mots' : ''));
     if (merged) setTimeout(() => location.reload(), 1500); // lettres, mots et suites de mots sont relus au démarrage
   } catch { setStatus('Fichier illisible', 'bad'); }
   e.target.value = '';

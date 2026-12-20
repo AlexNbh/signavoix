@@ -727,3 +727,22 @@ Le texte dit, les boutons et le bandeau d'état ne sont pas recouverts non plus.
 **Corrigé (mis en ligne)** : le bouton s'annonce désormais « OK, fermer ce conseil ».
 
 **Résultat** : 0 problème sur les 13 écrans et états audités, contre 1 sur 6 écrans avant correction. La suite complète passe.
+
+## 20/12/2026, 03 h 52 UTC : fichiers de sauvegarde reçus d'une autre personne
+
+**Pourquoi** : la sauvegarde sert aussi à **partager** des signes, par exemple entre amis sourds ou par une association (« voici mon fichier »). Un fichier venu d'ailleurs peut être abîmé, ou fabriqué pour nuire. Deux questions se posent : peut-il exécuter du code dans l'app ? Peut-il la casser ?
+
+**Audit** :
+- Tous les textes affichés passent bien par `esc()`. Les seuls `innerHTML` sans `esc()` affichent des textes fixes de l'app ou des lettres du modèle. **Aucune injection possible.** Un test avec des balises `<img onerror>` placées dans tous les champs (signes, lettres, mots, suites de mots, phrases écrites) le confirme : rien ne s'exécute.
+- **Fragilité trouvée** : un seul élément mal formé (texte manquant ou numérique, `null`…) faisait échouer **tout** l'import avec « Fichier illisible ». Les signes valides du même fichier étaient alors perdus. Pire, les premiers signes restaient à moitié chargés en mémoire, sans être enregistrés.
+
+**Fait (mis en ligne)** :
+- L'import garde ce qui est valide et ignore le reste : un texte de signe de 1 à 80 caractères, des exemples sous forme de tableaux.
+- Côté données personnelles, seules sont acceptées des clés de lettre a à z, des mots de 40 caractères au plus et des phrases écrites de 200 caractères au plus.
+- Le message indique le nombre de signes réellement importés.
+
+**Mesuré** avec `tests/import-piege.test.js`, sur un fichier qui mélange champs piégés et éléments abîmés autour d'un signe valide « Café » :
+- avant : aucun code exécuté, mais « Café » perdu (tout l'import refusé) ;
+- maintenant : aucun code exécuté, « Café » importé, aucune clé de lettre invalide gardée.
+
+La suite complète passe.

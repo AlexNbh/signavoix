@@ -1035,3 +1035,19 @@ Le texte affiché à l'écran ne change pas. axe : 0 violation. Pas encore test�
 
 - MediaPipe tasks-vision : toujours 1.5.0 en stable (1.5.1 seulement en rc).
 - Dépôts GitHub créés depuis le 19/12 sur la langue des signes : une quinzaine, tous pour d'autres langues des signes (arabe, ASL, indienne, pakistanaise, chinoise), sans étoile, souvent sans licence. Rien pour la LSF ou la LSFB, rien de réutilisable.
+
+## 20/12/2026, 22 h 52 UTC : affiche QR, l'adresse écrite en clair
+
+**Cherché.** Que fait une personne dont le téléphone ne lit pas le QR code de l'affiche ? Certains anciens Android n'ont pas de lecteur intégré à l'appareil photo, et l'appareil peut aussi être cassé ou désactivé.
+
+**Constaté.** L'affiche (`qr.html`) ne montrait que le QR code. L'adresse complète n'apparaissait qu'à l'écran de préparation, pas sur l'affiche imprimée.
+
+**Vérifié.** L'adresse courte, sans `https://` ni `index.html` (`alexnbh.github.io/signavoix?lieu=pharmacie`), est redirigée par GitHub Pages vers la bonne page en gardant le lieu : 301 vers `…/signavoix/?lieu=pharmacie`. Le `http://` tapé est lui aussi redirigé vers `https://`.
+
+**Fait.** Sous le QR code : « Pas de lecteur de QR code ? Tapez : *adresse courte* ».
+
+**Mesure** (`tests/affiche.test.js`, avec impression A4 en PDF) :
+- Adresse à taper : 18 caractères de moins que le lien complet (27 au lieu de 45 pour « urgence » en local ; en ligne : `alexnbh.github.io/signavoix?lieu=urgence`).
+- Elle mène bien à la même page, avec le même lieu.
+- L'affiche tient toujours sur 1 page A4, même avec un nom de lieu de 80 caractères.
+- L'image toute prête `affiche-qr.png` n'est pas modifiée.

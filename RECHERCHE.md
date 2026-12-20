@@ -940,3 +940,9 @@ Le gain de compréhension réel reste à vérifier avec une personne belge ou qu
   - Un autre rapport dit que le son d'une app installée ne repart pas quand on la rouvre ([WebKit 301994](https://bugs.webkit.org/show_bug.cgi?id=301994)). C'est exactement le cas que couvre la relance au premier toucher ajoutée à 11 h 52.
 
 **Conclusion.** Aucun changement de code. Points à vérifier sur un vrai iPhone sous iOS 26.x : la transcription dans l'app installée, et la voix après réouverture.
+
+## 20/12/2026, 16 h 52 UTC : veille (rien de neuf)
+
+- Aucune nouvelle publication sur la LSF ce mois-ci.
+- Le catalogue [TUB Sign Language Corpus Collection](https://arxiv.org/abs/2508.05374) (catalogue sous licence MIT, vidéos sous les licences de leurs sources, souvent la licence standard YouTube) recense pour la LSF Matignon-LSF, MEDIAPI-SKEL, Dicta-Sign-LSF-v2 et Rosetta-LSF. Ces corpus sont déjà connus (voir 18/12) et annotés par phrase : rien d'utilisable pour la reconnaissance de signes isolés.
+- Les gros fichiers (moteur wasm, modèles `.task`, `base.bin`) sont déjà compressés par GitHub Pages (wasm : 9,6 Mo → 2,9 Mo transférés).

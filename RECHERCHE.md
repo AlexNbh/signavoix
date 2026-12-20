@@ -883,3 +883,24 @@ Rien ne change pour les autres navigateurs. Ce n'est pas encore vérifié sur un
 | Phrase de 17 mots | 27 px | 63 px |
 
 Le texte tient toujours dans l'écran, sans mot coupé. axe : 0 violation (feuille, plein écran retourné, écran principal). La barre du bas garde 2 rangées à 360, 390 et 844 px.
+
+## 20/12/2026, 13 h 52 UTC : raccourcis de l'icône installée (appui long)
+
+**Cherché.** L'installation de l'app sur l'écran d'accueil : qu'offre le manifeste web qu'on n'utilise pas encore ?
+
+**Trouvé.**
+- Les raccourcis d'app (`shortcuts`) sont pris en charge par Chrome et Edge depuis la version 96 ; Android n'en affiche que trois ([web.dev, App shortcuts](https://web.dev/articles/app-shortcuts), [web.dev, enhancements](https://web.dev/learn/pwa/enhancements)). Firefox ne les gère pas. Safari ne les gère que pour les apps web du Mac (17.4), pas sur iPhone. Les icônes de raccourci ne sont pas toujours affichées, donc les noms doivent suffire.
+- SignaVoix n'avait aucun raccourci. En urgence, sur Android, il fallait ouvrir l'app, attendre l'accueil, toucher « Parler sans caméra », puis choisir la phrase.
+
+**Fait.**
+- Deux raccourcis dans `manifest.webmanifest` : « Urgence », qui ouvre les phrases d'urgence en tête (`?lieu=urgence&ouvrir=phrases`), et « Phrases » (`?ouvrir=phrases`).
+- Le paramètre `ouvrir` est retiré de l'adresse une fois les phrases ouvertes. Il n'apparaît jamais dans le lien du QR code, qui ne garde que `lieu`.
+- Hors ligne, le service worker sert déjà `index.html` sans tenir compte des paramètres.
+- Le son n'est pas débloqué par un geste à l'ouverture : c'est le premier toucher sur une phrase qui le fait (voir 11 h 52).
+
+**Mesure** (`tests/raccourcis.test.js`) :
+- Avant : 0 raccourci.
+- Après : phrases ouvertes en 0,2 à 0,5 s depuis le raccourci, et le premier toucher parle. Un toucher de moins, sans passer par l'accueil.
+- Le test hors ligne ne tourne que sur le site en https, où le service worker est enregistré.
+
+Rien ne change sur iPhone, faute de prise en charge.

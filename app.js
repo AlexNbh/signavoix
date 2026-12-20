@@ -1324,6 +1324,12 @@ const showQR = () => { openSheet(null); $('qrFull').hidden = false; };
 if (place === 'urgence') { $('quickNoCam').textContent = 'Urgence : phrases tout de suite'; $('quickNoCam').className = 'primary sos-btn'; $('start').before($('quickNoCam')); }
 $('quickNoCam').onclick = () => { unlockAudio(); renderQuick(); $('quick').classList.add('over'); openSheet('quick'); };
 $('quickNoCam').hidden = false; // visible seulement une fois prêt à répondre
+// Raccourcis de l'icône (appui long sur Android) : ?ouvrir=phrases ouvre directement les phrases.
+// Hors geste, iOS refuserait le son : le premier toucher sur une phrase le débloque (rearmAudio, speak).
+if (params.get('ouvrir') === 'phrases') {
+  $('quickNoCam').click();
+  try { const u = new URL(location.href); u.searchParams.delete('ouvrir'); history.replaceState(history.state, '', u); } catch {}
+}
 $('showQR').onclick = showQR; $('menuQR').onclick = showQR;
 $('qrClose').onclick = () => { $('qrFull').hidden = true; };
 

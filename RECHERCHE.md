@@ -792,8 +792,8 @@ La suite complète passe, avec un test de plus (33 au total).
 **Cherché** : de nouveaux travaux sur la reconnaissance de signes appris avec peu d'exemples et personnalisée sur l'appareil, à partir des points de MediaPipe.
 
 **Trouvé** :
-- [arXiv 2603.09213](https://arxiv.org/abs/2603.09213) (mars 2026, CC BY-NC-ND 4.0). Il apprend des signes en peu d'exemples, d'une langue des signes à l'autre, à partir des **angles entre articulations** de la main (20 valeurs). Nous avions déjà mesuré cette piste le 18/12 à 21 h 52 : 3 → 6 sur 88, non significatif. L'article porte sur des signes **statiques**, donc proche de notre alphabet plus que des signes en mouvement.
+- [arXiv 2603.09213](https://arxiv.org/abs/2603.09213) (mars 2026, CC BY-NC-ND 4.0). **Déjà noté le 18/12 à 21 h 52**, et retrouvé par erreur. Il apprend des signes en peu d'exemples, d'une langue des signes à l'autre, à partir des angles entre articulations de la main. Cette piste avait été mesurée ce jour-là : 3 → 6 sur 88, non significatif. L'article porte sur des signes **statiques**, donc proche de notre alphabet plus que des signes en mouvement.
 - Hastavāṇī (actes BIORISE 2026, hors arXiv). Système dans le navigateur, avec les points des mains et du buste de MediaPipe et une personnalisation à partir des enregistrements vérifiés de la personne. C'est la même architecture que SignaVoix : rien à reprendre, mais une validation de l'approche.
 - [arXiv 2512.10562](https://arxiv.org/abs/2512.10562) (décembre 2025). Réseaux « prototypiques » sur squelette pour l'ASL. Cela correspond à la piste « empreinte » déjà mesurée le 18/12 sur le dictionnaire, insuffisante d'un signeur à l'autre.
 
-**Conclusion** : rien de neuf à mettre en œuvre. Les trois pistes rejoignent ce que SignaVoix fait déjà ou a déjà mesuré. Le texte complet d'arXiv reste inaccessible depuis cet environnement, ce qui limite la lecture aux résumés.
+**Conclusion** : rien de neuf à mettre en œuvre. La seule nouveauté est Hastavāṇī. Les trois pistes rejoignent ce que SignaVoix fait déjà ou a déjà mesuré. Le texte complet d'arXiv reste inaccessible depuis cet environnement, ce qui limite la lecture aux résumés.

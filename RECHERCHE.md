@@ -828,3 +828,26 @@ Rien de neuf à mettre en œuvre.
 Rien d'autre trouvé. Aucune trace de `static {}`, `findLast`, `toSorted`, `structuredClone`, `:has()`, `dvh` ou `@container`.
 
 **Corrigé (mis en ligne)** : `finals[finals.length - 1]` à la place. La suite complète passe, dont `transcription.test.js` (6/6).
+
+## 20/12/2026, 10 h 52 UTC : la taille de texte choisie dans le téléphone
+
+**Cherché.** Une personne qui a agrandi le texte dans les réglages de son téléphone (fréquent chez les personnes âgées, et la transcription de l'interlocuteur est ce qu'elle lit le plus) retrouve-t-elle cette taille dans SignaVoix ?
+
+**Trouvé.**
+- Chrome Android 146 (mars 2026) a ajouté `<meta name="text-scale">`, qui applique la taille de texte du système à toute la page ([MDN](https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/meta/name/text-scale), [web-features](https://web-platform-dx.github.io/web-features-explorer/features/meta-text-scale/)). La variable CSS `env(preferred-text-scale)` donne le facteur seul ([explication CSSWG](https://drafts.csswg.org/css-env-1/explainers/env-preferred-text-scale.html), [Intent to Ship](https://groups.google.com/a/chromium.org/g/blink-dev/c/bZuQAcwcEig)). Safari ne prend en charge ni l'une ni l'autre.
+- Sur iPhone, seule la police système `-apple-system-body` suit Dynamic Type (17 px à la taille normale).
+- SignaVoix écrit toutes ses tailles en px : le réglage du téléphone était ignoré partout. La transcription démarrait toujours à 24 px, et il fallait trouver le curseur dans les réglages de l'app.
+
+**Fait.** Je n'ai pas ajouté la balise meta à toute la page : avec la mise en page fixe (caméra, barre de boutons), un texte à 200 % casserait l'écran. À la place, `textscale.js` lit le facteur du téléphone (iOS : `-apple-system-body` ; Chrome : `env(preferred-text-scale)`) et ne change que la taille par défaut de la transcription : 24 px × facteur, arrondi au pas du curseur, entre 24 et 56 px. Ces tailles étaient déjà possibles avec le curseur. Dès que la personne touche le curseur, son choix l'emporte.
+
+**Mesure** (`tests/taille-texte.test.js`, Dynamic Type simulé) :
+
+| Réglage du téléphone | Avant | Après |
+|---|---|---|
+| Normal | 24 px | 24 px |
+| Plus petit | 24 px | 24 px |
+| Très grand (23 px) | 24 px | 32 px |
+| Accessibilité maximale | 24 px | 56 px |
+| Choix manuel de 30 px | 30 px | 30 px (respecté) |
+
+Rien ne change pour les autres navigateurs. Ce n'est pas encore vérifié sur un vrai iPhone ni sur un vrai Android avec texte agrandi.

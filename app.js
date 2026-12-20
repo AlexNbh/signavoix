@@ -8,6 +8,7 @@ import { rawFrame, resampleRaw, encodeRaw, sampleFromRaw } from './raw.js';
 import { kvGet, kvSet, kvDel, writer } from './kv.js';
 import { rankVoices } from './voices.js';
 import { forSpeech } from './parle.js';
+import { osTextScale, defaultTextSize } from './textscale.js';
 import { loadDict } from './dict.js';
 import { loadWords } from './words.js';
 import { loadContext } from './ctx.js';
@@ -29,6 +30,8 @@ const settings = Object.assign({
   voiceURI: '', pitch: 1, rate: 1.05, mode: 'word', hold: 350, strict: 2, showSkel: true, vibrate: true, facing: 'user', leftHanded: false, useBase: true, textSize: 24
 }, store.get('settings', {}));
 const saveSettings = () => store.set('settings', settings);
+// Tant que la personne n'a pas choisi elle-même, la transcription suit la taille de texte du téléphone.
+if (!settings.textSizeSet) { try { settings.textSize = defaultTextSize(osTextScale()); } catch {} }
 // vocab : [{id, text, samples:[Float32 frames as arrays], thr}]
 // Signes enregistrés dans un ancien format (avant l'ajout du visage, par ex.) : on garde la liste
 // des mots, seuls les exemples sont à refaire.
@@ -1207,7 +1210,7 @@ function syncSettingsUI() {
   $('baseInfo').textContent = base ? `(${base.size} signes, ${base.language})` : '(pas encore installé)'; $('useBase').disabled = !base; $('vibrate').checked = settings.vibrate;
   [...$('presets').children].forEach((b, i) => b.classList.toggle('on', PRESETS[i].p === +settings.pitch && PRESETS[i].r === +settings.rate));
 }
-for (const id of ['pitch', 'rate', 'hold', 'strict', 'textSize']) $(id).oninput = e => { settings[id] = +e.target.value; syncSettingsUI(); saveSettings(); };
+for (const id of ['pitch', 'rate', 'hold', 'strict', 'textSize']) $(id).oninput = e => { settings[id] = +e.target.value; if (id === 'textSize') settings.textSizeSet = true; syncSettingsUI(); saveSettings(); };
 $('mode').onchange = e => { settings.mode = e.target.value; saveSettings(); };
 $('showSkel').onchange = e => { settings.showSkel = e.target.checked; saveSettings(); };
 $('leftHanded').onchange = e => { settings.leftHanded = e.target.checked; saveSettings(); };

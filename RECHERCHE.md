@@ -946,3 +946,26 @@ Le gain de compréhension réel reste à vérifier avec une personne belge ou qu
 - Aucune nouvelle publication sur la LSF ce mois-ci.
 - Le catalogue [TUB Sign Language Corpus Collection](https://arxiv.org/abs/2508.05374) (catalogue sous licence MIT, vidéos sous les licences de leurs sources, souvent la licence standard YouTube) recense pour la LSF Matignon-LSF, MEDIAPI-SKEL, Dicta-Sign-LSF-v2 et Rosetta-LSF. Ces corpus sont déjà connus (voir 18/12) et annotés par phrase : rien d'utilisable pour la reconnaissance de signes isolés.
 - Les gros fichiers (moteur wasm, modèles `.task`, `base.bin`) sont déjà compressés par GitHub Pages (wasm : 9,6 Mo → 2,9 Mo transférés).
+
+## 20/12/2026, 17 h 52 UTC : politique de sécurité du contenu (CSP)
+
+**Cherché.** L'app affiche des textes venus de l'extérieur : transcription, fichiers de sauvegarde importés, noms de signes. Tout est échappé, mais un seul oubli permettrait d'exécuter un script et d'envoyer les signes ou les phrases de la personne ailleurs. GitHub Pages ne permet pas d'ajouter des en-têtes HTTP ; une balise `<meta http-equiv="Content-Security-Policy">` fait le même travail pour la page.
+
+**Constaté.**
+- Tout est servi depuis le même site (test `tiers` du 20/12, 05 h 52).
+- Aucun script en ligne dans `index.html`, aucun `eval` ni `new Function` dans le moteur MediaPipe.
+- Le moteur a besoin de `wasm-unsafe-eval`. Safari 15 ne connaît que `unsafe-eval` pour WebAssembly, et l'app vise iOS 15 : les deux sont donc gardés. Ça reste sans danger ici, puisque les scripts en ligne sont interdits.
+- Les vidéos et la piste audio silencieuse passent par des adresses `blob:`.
+
+**Fait.** Politique dans `index.html` :
+- `default-src 'self'` ;
+- `script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval'` ;
+- `connect-src 'self' https://*.supabase.co`, pour la collecte, fermée mais prévue (noté dans COLLECTE.md) ;
+- `img-src` et `media-src` limités à `'self'`, `data:` et `blob:` ;
+- `object-src 'none'`, `base-uri 'self'`.
+
+**Mesure** (`tests/csp.test.js`) :
+- Aucune violation sur l'app entière : chargement, QR code, caméra et moteur, vidéo du dictionnaire, voix.
+- Texte piégé injecté (balise `<img onerror>`, lien `javascript:`, `<script>`, envoi vers un serveur tiers par `fetch` et par une image) : avant, script exécuté et 0 blocage ; après, rien d'exécuté et 5 blocages.
+- `partage.test.js` simule désormais un serveur `*.supabase.co`.
+- Un échec isolé de `transcription.test.js` (minutage, machine chargée) n'a pas été reproduit sur 3 essais.

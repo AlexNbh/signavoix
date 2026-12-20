@@ -10,9 +10,9 @@ const signes = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/3signes
     const ctxb = await b.newContext({ viewport: { width: 390, height: 844 }, permissions: ['camera'], acceptDownloads: true, serviceWorkers: 'block' });
     const p = await ctxb.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
     const sent = [], rpc = [];
-    await p.route('**/collecte.json', r => r.fulfill({ json: ouvert ? { ouvert: true, endpoint: 'https://exemple.test', cle: 'cle-publique', responsable: 'Association test', contact: 'contact@exemple.test', licence: 'CC BY 4.0' } : { ouvert: false } }));
-    await p.route('https://exemple.test/rest/v1/signes', r => { sent.push(...JSON.parse(r.request().postData())); r.fulfill({ status: 201, body: '' }); });
-    await p.route('https://exemple.test/rest/v1/rpc/retirer_mes_signes', r => { rpc.push(JSON.parse(r.request().postData())); r.fulfill({ json: sent.length }); });
+    await p.route('**/collecte.json', r => r.fulfill({ json: ouvert ? { ouvert: true, endpoint: 'https://exemple.supabase.co', cle: 'cle-publique', responsable: 'Association test', contact: 'contact@exemple.test', licence: 'CC BY 4.0' } : { ouvert: false } }));
+    await p.route('https://exemple.supabase.co/rest/v1/signes', r => { sent.push(...JSON.parse(r.request().postData())); r.fulfill({ status: 201, body: '' }); });
+    await p.route('https://exemple.supabase.co/rest/v1/rpc/retirer_mes_signes', r => { rpc.push(JSON.parse(r.request().postData())); r.fulfill({ json: sent.length }); });
     await p.goto(BASE + 'index.html'); await p.click('#start');
     await p.waitForFunction(() => document.getElementById('welcome').hidden, null, { timeout: 120000 });
     await p.evaluate(() => document.getElementById('cam').srcObject.getTracks().forEach(t => t.stop()));

@@ -20,6 +20,7 @@ Seuls les exemples enregistrés par la personne et choisis par elle partent, uni
    - une fonction `retirer_mes_signes` : chacun peut effacer tout ce qu'il a envoyé, grâce au secret gardé sur son téléphone.
 3. Dans *Project Settings → API*, copier l'URL du projet et la clé **anon** (publique). Ne jamais publier la clé `service_role`.
 4. Remplir [`collecte.json`](collecte.json) : `endpoint` (URL), `cle` (clé anon), `responsable` (qui est responsable des données : une personne, une association…), `contact` (adresse pour exercer ses droits), puis `"ouvert": true`. Publier.
+   L'app n'accepte d'envoyer des données qu'à une adresse `https://….supabase.co` (règle `connect-src` de la politique de sécurité dans `index.html`). Pour un autre serveur, ajouter son adresse à cette règle.
 
 Tant que `ouvert` est à `false`, l'app ne propose que de préparer un **fichier** de contribution que la personne garde (ou envoie elle-même).
 

@@ -31,10 +31,12 @@
     <button id="openMenu" class="icon" aria-label="Réglages" title="Réglages">☰</button>
   </header>
 
-  <section id="hear" hidden aria-live="polite">
+  <section id="hear" hidden>
     <p class="lbl">Votre interlocuteur dit :</p>
     <p id="heard"></p>
   </section>
+  <!-- Lecteur d'écran / plage braille : seulement les phrases nouvelles, pas tout le texte à chaque mot -->
+  <div id="heardLive" class="sr-only" aria-live="polite"></div>
 
   <section id="out">
     <p id="awakeTip" class="tip" role="status" hidden><span></span> <button type="button" aria-label="OK, fermer ce conseil">OK</button></p>

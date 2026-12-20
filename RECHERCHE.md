@@ -991,3 +991,23 @@ Le gain de compréhension réel reste à vérifier avec une personne belge ou qu
 - `transcription-reprise.test.js` : avant, 1 instance réutilisée, et l'ancienne relancée 2 fois par un évènement tardif ; après, une instance neuve, le texte gardé (« bonjour quel sucre »), et l'ancienne ignorée.
 
 L'effet réel sur iOS 26.6 n'est pas vérifiable ici (il faut un iPhone).
+
+## 20/12/2026, 19 h 52 UTC : la transcription pour les lecteurs d'écran et les plages braille
+
+**Cherché.** Une personne sourde qui voit mal, ou sourdaveugle, lit l'écran avec VoiceOver ou TalkBack, souvent sur une plage braille. Comment lui transmettre la transcription en direct ?
+
+**Trouvé.**
+- Une zone `aria-live` annonce chaque changement une fois ; VoiceOver sur Safari restitue ces annonces sur la plage braille ([MDN](https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Guides/Live_regions), [échanges W3C WAI-IG](https://lists.w3.org/Archives/Public/w3c-wai-ig/2020OctDec/0065.html), [W3C WAI-IG 2018, sous-titres](https://lists.w3.org/Archives/Public/w3c-wai-ig/2018OctDec/0155.html)).
+- Bonne pratique : ajouter le nouveau texte au lieu de remplacer tout le contenu. Le comportement varie selon les lecteurs ([tests d'Adrian Roselli, janvier 2026](https://adrianroselli.com/2026/01/live-region-support.html)).
+- Le défaut de SignaVoix : `#hear` entier était `aria-live`, et `#heard` était réécrit à chaque mot provisoire. Toute la conversation était donc relue, mot après mot.
+
+**Fait.**
+- `#hear` n'est plus une zone annoncée. Une zone invisible `#heardLive` (classe `sr-only`) reçoit uniquement le texte **nouveau et définitif**. Les mots provisoires ne sont pas annoncés. La zone garde les 6 dernières annonces.
+- Le nouveau texte est calculé en recouvrant la fin de l'ancien texte avec le début du nouveau, ce qui reste juste quand le texte ne garde que ses 60 derniers mots. Si le service corrige la phrase, c'est la phrase en cours qui est redite.
+- Les messages « micro refusé », « pas de réseau » (la première fois) et « aucun micro » sont annoncés aussi.
+
+**Mesure** (`tests/annonces.test.js` : 4 phrases dites mot à mot, avec résultats provisoires puis définitifs comme dans Chrome ; on compte le texte ajouté dans les zones `aria-live`) :
+- Avant : 18 annonces, 897 caractères lus pour 82 de texte utile (×10,9).
+- Après : 4 annonces, 82 caractères (×1,0).
+
+Le texte affiché à l'écran ne change pas. axe : 0 violation. Pas encore testé avec une vraie plage braille.

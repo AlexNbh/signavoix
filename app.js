@@ -203,6 +203,13 @@ $('presets').onclick = e => {
 /* ---------------- Écoute de l'interlocuteur (parole -> texte) ---------------- */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let rec, listening = false, recPaused = false, finalTxt = '', recNetFail = 0;
+// Annonce aux lecteurs d'écran (VoiceOver, TalkBack, plage braille des personnes sourdaveugles) :
+// on ajoute seulement le nouveau texte. Remplacer tout #heard à chaque mot faisait relire la conversation entière.
+function announce(t) {
+  t = (t || '').trim(); if (!t) return;
+  const box = $('heardLive'), sp = document.createElement('span'); sp.textContent = t + ' ';
+  box.appendChild(sp); while (box.childNodes.length > 6) box.firstChild.remove();
+}
 function startListening() {
   if (!SR) {
     $('hear').hidden = false;
@@ -235,7 +242,14 @@ function startListening() {
       else finals.push({ t, c });
     }
     const sess = finals.map(f => f.t).join(' ');
+    const before = finalTxt;
     finalTxt = (base + ' ' + sess).trim().split(/\s+/).slice(-60).join(' ');
+    if (finalTxt !== before) { // ce qui vient d'être compris pour de bon (pas les mots provisoires)
+      // la fin de l'ancien texte = le début du nouveau (le texte garde ses 60 derniers mots) : le reste est nouveau
+      const bw = before.split(/\s+/).filter(Boolean), aw = finalTxt.split(/\s+/);
+      let j = 0; while (j < bw.length && bw.slice(j).join(' ') !== aw.slice(0, bw.length - j).join(' ')) j++;
+      announce(j < bw.length ? aw.slice(bw.length - j).join(' ') : sess); // texte corrigé : on redit la phrase en cours
+    }
     interim = interim.trim();
     if (interim && sess && sess.toLowerCase().endsWith(interim.toLowerCase())) interim = '';
     recNetFail = 0;
@@ -244,13 +258,13 @@ function startListening() {
   };
   rec.onerror = e => {
     if (rec !== me) return;
-    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { stopListening(); $('heard').innerHTML = '<i>Micro refusé. Autorisez le micro dans les réglages du navigateur.</i>'; $('hear').hidden = false; }
-    else if (e.error === 'network') { recNetFail++; $('heard').innerHTML = heardHTML(finalTxt) + ' <i class="neterr">Transcription impossible sans réseau : elle passe par les serveurs de Google ou d\'Apple. Nouvel essai dans quelques secondes…</i>'; }
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { stopListening(); $('heard').innerHTML = '<i>Micro refusé. Autorisez le micro dans les réglages du navigateur.</i>'; $('hear').hidden = false; announce($('heard').textContent); }
+    else if (e.error === 'network') { recNetFail++; $('heard').innerHTML = heardHTML(finalTxt) + ' <i class="neterr">Transcription impossible sans réseau : elle passe par les serveurs de Google ou d\'Apple. Nouvel essai dans quelques secondes…</i>'; if (recNetFail === 1) announce(document.querySelector('#heard .neterr').textContent); }
     else if (e.error === 'language-not-supported' && rec.lang !== 'fr-FR') { // région inconnue du service : retour au français de France
       try { ls.setItem('sv_recRefused', JSON.stringify([...refused, rec.lang])); } catch {}
       rec.lang = 'fr-FR'; // onend relance l'écoute avec cette langue
     }
-    else if (e.error === 'audio-capture') { stopListening(); $('heard').innerHTML = '<i>Aucun micro disponible (il est peut-être utilisé par une autre application).</i>'; $('hear').hidden = false; }
+    else if (e.error === 'audio-capture') { stopListening(); $('heard').innerHTML = '<i>Aucun micro disponible (il est peut-être utilisé par une autre application).</i>'; $('hear').hidden = false; announce($('heard').textContent); }
   };
   // Safari et Chrome coupent l'écoute après un silence : on relance tant que l'utilisateur ne l'a pas arrêtée
   // Sans réseau, on espace les essais (5 s, puis jusqu'à 30 s) au lieu de relancer 4 fois par seconde.

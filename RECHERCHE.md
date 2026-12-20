@@ -797,3 +797,17 @@ La suite complète passe, avec un test de plus (33 au total).
 - [arXiv 2512.10562](https://arxiv.org/abs/2512.10562) (décembre 2025). Réseaux « prototypiques » sur squelette pour l'ASL. Cela correspond à la piste « empreinte » déjà mesurée le 18/12 sur le dictionnaire, insuffisante d'un signeur à l'autre.
 
 **Conclusion** : rien de neuf à mettre en œuvre. La seule nouveauté est Hastavāṇī. Les trois pistes rejoignent ce que SignaVoix fait déjà ou a déjà mesuré. Le texte complet d'arXiv reste inaccessible depuis cet environnement, ce qui limite la lecture aux résumés.
+
+## 20/12/2026, 07 h 52 UTC : nouveaux dépôts GitHub (décembre 2026)
+
+**Cherché** (API de recherche GitHub) : dépôts créés depuis le 1er décembre qui mentionnent « langue des signes », et dépôts « LSF sign language » mis à jour depuis le 15/12.
+
+**Trouvé** : 4 projets récents.
+- Yaxin02/langue-des-signes : petit vocabulaire suivi à la caméra.
+- ElfriedFiona/SignaConnect : apprentissage de la LSF.
+- imo-ne/SignWrod- : signes d'urgence en ASL avec MediaPipe.
+- haifa237925/SignSight-AR : langue des signes arabe.
+
+**Aucun n'a de licence**, donc rien n'est réutilisable légalement. Ce sont des projets d'étudiants, sans données nouvelles en LSF. L'idée des « signes d'urgence » rejoint ce que SignaVoix propose déjà, sous forme de phrases rapides plutôt que de signes reconnus.
+
+**Conclusion** : rien à reprendre.

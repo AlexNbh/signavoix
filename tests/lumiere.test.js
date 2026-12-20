@@ -19,6 +19,8 @@ const vids = fs.readdirSync(dir).flatMap(d => fs.readdirSync(path.join(dir, d)).
       cv.width = v.videoWidth; cv.height = v.videoHeight;
       for (const s of [0.2, 0.5, 0.8].map(x => x * v.duration)) {
         v.currentTime = s; await new Promise(r => v.onseeked = r);
+        // image vraiment prête (sinon, machine chargée : on dessinerait l'image précédente)
+        await Promise.race([new Promise(r => v.requestVideoFrameCallback ? v.requestVideoFrameCallback(() => r()) : r()), new Promise(r => setTimeout(r, 400))]);
         for (const [k, f] of [['normal', 'none'], ['x022', 'brightness(0.22)'], ['x04', 'brightness(0.4)']]) {
           cx.filter = f; cx.drawImage(v, 0, 0); t += 2000; out[k][0] += __sv.tooDark(cv, t) ? 1 : 0; out[k][1]++;
         }

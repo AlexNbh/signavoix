@@ -697,3 +697,23 @@ La 1.5.0 n'est plus plus lente, contrairement à la 1.4.0. Elle trouve 6 % de ma
 **Mesuré** avec `tests/phrases-ecrites.test.js` : après rechargement, la phrase de 38 caractères se redit en 1 toucher au lieu de 38 frappes, et « Oublier » la retire bien. La suite complète passe.
 
 Note : `lumiere.test.js` a échoué une fois pendant la suite complète (54 / 57 images sombres détectées au lieu de 57, parce que la machine était très chargée), puis est passé seul (57 / 57). Ce test est sensible à la charge du processeur, car la mesure de luminosité ne se fait qu'une fois par seconde. Ce n'est pas lié à ce changement.
+
+## 20/12/2026, 01 h 52 UTC : le conseil « écran allumé » cachait la transcription
+
+**Constat** (en relisant les captures d'écran des heures précédentes) : sur un iPhone où le verrou d'écran ne marche pas, le conseil « Réglages › Verrouillage automatique » s'affichait **par-dessus** ce que dit l'interlocuteur. Or c'est précisément le texte que la personne sourde doit lire, et le conseil reste affiché tant qu'on n'a pas touché « OK ».
+
+**Fait (mis en ligne)** :
+- En vertical, le conseil s'insère dans la zone du bas, au-dessus du texte dit. Il ne recouvre plus rien.
+- À l'horizontale, il se place en bas de l'image caméra, à gauche, hors de la colonne de texte.
+
+**Mesuré** avec `tests/conseil-ecran.test.js`, en surface de transcription cachée :
+
+| Écran | Avant | Maintenant |
+|---|---|---|
+| 390×844 | 18 822 px² | 0 |
+| 375×667 | 18 098 px² | 0 |
+| horizontal 844×390 | 0 (32 393 px² avec une première version de la correction) | 0 |
+
+Le texte dit, les boutons et le bandeau d'état ne sont pas recouverts non plus. La suite complète passe.
+
+**Aussi** : `lumiere.test.js` attend maintenant que l'image vidéo soit vraiment prête (`requestVideoFrameCallback`) avant de la mesurer. C'est la cause probable de l'échec isolé de 00 h 52. Je n'ai pas pu reproduire cet échec, même avec 4 exécutions en parallèle, avant comme après la correction : son effet n'est donc pas démontré, mais elle est sans risque.

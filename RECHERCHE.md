@@ -717,3 +717,13 @@ Note : `lumiere.test.js` a échoué une fois pendant la suite complète (54 / 57
 Le texte dit, les boutons et le bandeau d'état ne sont pas recouverts non plus. La suite complète passe.
 
 **Aussi** : `lumiere.test.js` attend maintenant que l'image vidéo soit vraiment prête (`requestVideoFrameCallback`) avant de la mesurer. C'est la cause probable de l'échec isolé de 00 h 52. Je n'ai pas pu reproduire cet échec, même avec 4 exécutions en parallèle, avant comme après la correction : son effet n'est donc pas démontré, mais elle est sans risque.
+
+## 20/12/2026, 02 h 52 UTC : nouvel audit d'accessibilité après les changements du jour
+
+**Pourquoi** : depuis l'audit de 05 h 52, l'interface a beaucoup changé : bouton sans caméra, conseil d'écran, pastille et alerte de voix, phrases déjà écrites, mise en page horizontale. On relance donc axe-core (règles WCAG 2.1 AA) sur les mêmes écrans, plus de nouveaux : verticale et horizontale, lien d'urgence, phrases sans caméra, états avec alerte et phrases écrites.
+
+**Trouvé : 1 problème « sérieux »** (`label-content-name-mismatch`). Le bouton « OK » du conseil d'écran s'annonçait « Fermer ce conseil ». Quelqu'un qui commande son téléphone à la voix (Commande vocale sur iPhone, Voice Access sur Android) dit « OK » en voyant le bouton, et rien ne se passe. Le défaut venait de l'ajout de 14 h 52.
+
+**Corrigé (mis en ligne)** : le bouton s'annonce désormais « OK, fermer ce conseil ».
+
+**Résultat** : 0 problème sur les 13 écrans et états audités, contre 1 sur 6 écrans avant correction. La suite complète passe.

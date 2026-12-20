@@ -135,6 +135,12 @@ function unlockAudio() {
   }
 }
 
+// Un appel, Siri ou une autre app qui joue du son mettent la piste silencieuse en pause, et
+// iOS refuse de la relancer hors d'un geste : en mode silencieux la voix serait coupée jusqu'au
+// prochain « Commencer ». N'importe quel toucher sur l'écran la relance donc, sans rien d'autre.
+function rearmAudio() { if (keepAlive && keepAlive.paused) keepAlive.play().catch(() => {}); }
+for (const ev of ['touchend', 'click', 'keydown']) document.addEventListener(ev, rearmAudio, { capture: true, passive: true });
+
 function speak(text, { interrupt = false } = {}) {
   text = (text || '').trim();
   if (!text) return;
@@ -1302,6 +1308,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 // Accès pour les tests
 window.__sv = {
   speak,
+  keepAlive: () => keepAlive,
   wakeLockUnusable,
   voices: () => voices.map(v => v.name),
   framing, tooDark: (src, t) => tooDark(src, t), calls, saveVocab, kvGet, backupState, renderVocab: () => renderVocab(),

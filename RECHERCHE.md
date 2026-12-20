@@ -851,3 +851,15 @@ Rien d'autre trouvé. Aucune trace de `static {}`, `findLast`, `toSorted`, `stru
 | Choix manuel de 30 px | 30 px | 30 px (respecté) |
 
 Rien ne change pour les autres navigateurs. Ce n'est pas encore vérifié sur un vrai iPhone ni sur un vrai Android avec texte agrandi.
+
+## 20/12/2026, 11 h 52 UTC : la voix coupée après un appel ou Siri (mode silencieux)
+
+**Cherché.** Le contournement du bouton silencieux de l'iPhone (piste audio silencieuse en boucle, voir 18/12) tient-il dans la durée ? Et l'Audio Session API de Safari (`navigator.audioSession.type`) le remplacerait-elle ?
+
+**Trouvé.**
+- Audio Session API ([W3C](https://www.w3.org/TR/audio-session/), [MDN](https://developer.mozilla.org/docs/Web/API/AudioSession/type)) : Safari est seul à l'implémenter. Le type par défaut, `ambient`, est coupé par le bouton silencieux ; le type `playback` aide pour l'audio des pages ([WebKit 251532](https://bugs.webkit.org/show_bug.cgi?id=251532), [discussion WebKit](https://lists.webkit.org/pipermail/webkit-unassigned/2024-September/1186593.html)). Des rapports disent pourtant que ça ne suffit pas toujours ([WebKit 252746](https://bugs.webkit.org/show_bug.cgi?id=252746)). Rien ne confirme son effet sur `speechSynthesis`, qui a par ailleurs ses propres soucis ([WebKit 278598](https://bugs.webkit.org/show_bug.cgi?id=278598), atténuation du son). Autre risque : `playback` pourrait gêner le micro de la transcription. **Pas adopté** sans essai sur un vrai iPhone.
+- Faille repérée dans notre contournement : un appel, Siri ou une autre app qui joue du son mettent en pause la piste silencieuse. iOS refuse ensuite de la relancer hors d'un geste, et `speak()` est souvent lancé par la reconnaissance, pas par un toucher. Une personne sourde, dont le téléphone est très probablement en mode silencieux, perdait donc la voix jusqu'au prochain « Commencer », sans le savoir (la voix « démarre », donc l'alerte du 19/12 ne se déclenche pas forcément).
+
+**Fait.** N'importe quel toucher ou touche du clavier relance la piste si elle est en pause (`rearmAudio`, écouteurs passifs sur touchend, click et keydown). Ça ne fait rien d'autre.
+
+**Mesure** (`tests/reprise-son.test.js`, règle « lecture seulement pendant un geste » d'iOS reproduite) : après une interruption, piste relancée au premier geste dans 0 cas sur 2 avant, 2 sur 2 après. Pas encore vérifié sur un vrai iPhone.

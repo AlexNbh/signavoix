@@ -925,3 +925,18 @@ Rien ne change sur iPhone, faute de prise en charge.
 - Après : la bonne langue dans 7 cas sur 7 (Belgique, Suisse et Québec sur leur région, les autres en fr-FR), avec retour à fr-FR en cas de refus, retenu à la réouverture.
 
 Le gain de compréhension réel reste à vérifier avec une personne belge ou québécoise : impossible à tester ici, la reconnaissance passe par les serveurs de Google ou d'Apple.
+
+## 20/12/2026, 15 h 52 UTC : vibrations sur iPhone et apps installées sur iOS 26/27 (rien à changer)
+
+**Cherché.** (1) L'iPhone n'a pas `navigator.vibrate` : les vibrations de SignaVoix (alerte « voix pas sortie », retour au toucher) n'y font rien. Existe-t-il un contournement fiable ? (2) Sur iOS 26 et 27, la transcription et le son marchent-ils dans l'app installée sur l'écran d'accueil ?
+
+**Trouvé.**
+- Vibrations sur iPhone : le seul contournement connu actionne une case `<input type="checkbox" switch>` cachée, ce qui produit un retour haptique. Il est utilisé par [ios-haptics](https://unpkg.com/ios-haptics@3.1.1/README.md) (MIT) et [web-haptics-polyfill](https://doublej.github.io/web-haptics-polyfill/).
+  - Selon ces projets, Apple l'a corrigé dans iOS 26.5 : il ne marche plus que d'iOS 17.4 à 26.4. Aucune note d'Apple ne le confirme.
+  - Une demande WebKit veut en plus réserver ce retour aux gestes de l'utilisateur ([WebKit 301917](https://bugs.webkit.org/show_bug.cgi?id=301917)).
+  - **Pas adopté** : c'est fragile, déjà cassé sur les iPhone à jour, et une alerte doit fonctionner hors geste. Toutes les alertes de SignaVoix ont déjà un équivalent visuel (bandeau rouge `#voiceWarn`, pastille « parle »). C'est la bonne règle, et je l'ai vérifiée dans le code.
+- Apps installées : depuis iOS 26, un site ajouté à l'écran d'accueil s'ouvre par défaut comme une app ([heise](https://heise.de/-10749652)). La transcription y est annoncée comme disponible ([whatpwacando.today](https://whatpwacando.today/speech-recognition)).
+  - Un rapport sur iOS 27 bêta signale un souci de reconnaissance vocale pendant que l'app parle ([WebKit 321436](https://bugs.webkit.org/show_bug.cgi?id=321436)). SignaVoix n'est pas concerné : il coupe déjà l'écoute pendant que le téléphone parle.
+  - Un autre rapport dit que le son d'une app installée ne repart pas quand on la rouvre ([WebKit 301994](https://bugs.webkit.org/show_bug.cgi?id=301994)). C'est exactement le cas que couvre la relance au premier toucher ajoutée à 11 h 52.
+
+**Conclusion.** Aucun changement de code. Points à vérifier sur un vrai iPhone sous iOS 26.x : la transcription dans l'app installée, et la voix après réouverture.

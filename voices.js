@@ -33,3 +33,12 @@ export function rankVoices(all, navLangs = []) {
   return (fr.length ? fr : all).slice()
     .sort((a, b) => (voiceScore(b, want) - voiceScore(a, want)) || String(a.name).localeCompare(String(b.name)));
 }
+
+// Langue de la transcription de l'interlocuteur : même région que le téléphone quand Google et Apple
+// la reconnaissent (Belgique, Suisse, Canada), sinon la France. Accents et mots régionaux
+// (septante, nonante, déjeuner/dîner/souper, québécismes) sont mieux compris par le modèle de la région.
+const REC_REGIONS = ['fr-FR', 'fr-BE', 'fr-CH', 'fr-CA'];
+export function recLang(navLangs = [], refused = []) {
+  const w = wantedLang(navLangs), r = REC_REGIONS.find(x => x.toLowerCase() === w);
+  return r && !refused.includes(r) ? r : 'fr-FR';
+}

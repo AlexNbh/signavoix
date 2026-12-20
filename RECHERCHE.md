@@ -904,3 +904,24 @@ Le texte tient toujours dans l'écran, sans mot coupé. axe : 0 violation (feuil
 - Le test hors ligne ne tourne que sur le site en https, où le service worker est enregistré.
 
 Rien ne change sur iPhone, faute de prise en charge.
+
+## 20/12/2026, 14 h 52 UTC : transcription réglée sur la région du téléphone
+
+**Vérifié d'abord.** MediaPipe tasks-vision : toujours 1.5.0 en version stable (1.5.1 seulement en `rc.20261220`). Pas de mise à jour.
+
+**Cherché.** La transcription de l'interlocuteur était figée sur `fr-FR`. Or la base de signes vient de la LSFB, donc de Belgique, et une partie des utilisateurs probables sont belges, suisses ou québécois.
+
+**Trouvé.**
+- Les deux services qui font la transcription, Google (Chrome) et Apple (Safari, dictée), proposent chacun des modèles fr-BE, fr-CH et fr-CA en plus de fr-FR. Le modèle de la région comprend mieux l'accent (québécois surtout) et les mots régionaux (septante, nonante, dîner/souper).
+- La spécification prévoit l'erreur `language-not-supported` si une langue n'est pas proposée ([Web Speech API](https://webaudio.github.io/web-speech-api), [MDN](https://developer.mozilla.org/docs/Web/API/Web_Speech_API/Using_the_Web_Speech_API)).
+- Je n'ai pas trouvé de liste officielle des langues acceptées par `webkitSpeechRecognition` dans Chrome : d'où le retour automatique à `fr-FR` prévu en cas de refus.
+
+**Fait.**
+- `recLang()` (dans `voices.js`, déjà utilisé pour la voix) choisit la région du téléphone parmi fr-FR, fr-BE, fr-CH et fr-CA. Toute autre région (fr-LU…) ou une langue non française donne fr-FR.
+- Si le service répond `language-not-supported`, l'écoute repart aussitôt en fr-FR. La région refusée est retenue dans `sv_recRefused` (un simple code de langue, sur le téléphone) pour ne plus être retentée.
+
+**Mesure** (`tests/transcription-region.test.js`, service simulé) :
+- Avant : fr-FR dans les 7 cas.
+- Après : la bonne langue dans 7 cas sur 7 (Belgique, Suisse et Québec sur leur région, les autres en fr-FR), avec retour à fr-FR en cas de refus, retenu à la réouverture.
+
+Le gain de compréhension réel reste à vérifier avec une personne belge ou québécoise : impossible à tester ici, la reconnaissance passe par les serveurs de Google ou d'Apple.

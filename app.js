@@ -6,7 +6,7 @@ import { loadBaseModel } from './model.js';
 import { loadSpeller } from './spell.js';
 import { rawFrame, resampleRaw, encodeRaw, sampleFromRaw } from './raw.js';
 import { kvGet, kvSet, kvDel, writer } from './kv.js';
-import { rankVoices } from './voices.js';
+import { rankVoices, recLang } from './voices.js';
 import { forSpeech } from './parle.js';
 import { osTextScale, defaultTextSize } from './textscale.js';
 import { loadDict } from './dict.js';
@@ -210,7 +210,9 @@ function startListening() {
       (IS_IOS ? 'Sur iPhone, ouvrez la page dans Safari (pas depuis l\'écran d\'accueil) et activez Siri / la dictée.' : 'Utilisez Chrome.') + '</i>';
     return;
   }
-  rec = new SR(); rec.lang = 'fr-FR'; rec.continuous = true; rec.interimResults = true;
+  // Région refusée une fois par le service (« language-not-supported ») : on n'y revient plus.
+  const refused = (() => { try { return JSON.parse(ls.getItem('sv_recRefused') || '[]'); } catch { return []; } })();
+  rec = new SR(); rec.lang = recLang(navigator.languages || [navigator.language], refused); rec.continuous = true; rec.interimResults = true;
   // On reconstruit le texte de la session à partir de tous les résultats, en enlevant les doublons
   // connus de Chrome Android : une phrase rendue deux fois (l'une avec une confiance de 0),
   // ou des résultats « cumulés » qui répètent le début de la phrase précédente.
@@ -238,6 +240,10 @@ function startListening() {
   rec.onerror = e => {
     if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { stopListening(); $('heard').innerHTML = '<i>Micro refusé. Autorisez le micro dans les réglages du navigateur.</i>'; $('hear').hidden = false; }
     else if (e.error === 'network') { recNetFail++; $('heard').innerHTML = heardHTML(finalTxt) + ' <i class="neterr">Transcription impossible sans réseau : elle passe par les serveurs de Google ou d\'Apple. Nouvel essai dans quelques secondes…</i>'; }
+    else if (e.error === 'language-not-supported' && rec.lang !== 'fr-FR') { // région inconnue du service : retour au français de France
+      try { ls.setItem('sv_recRefused', JSON.stringify([...refused, rec.lang])); } catch {}
+      rec.lang = 'fr-FR'; // onend relance l'écoute avec cette langue
+    }
     else if (e.error === 'audio-capture') { stopListening(); $('heard').innerHTML = '<i>Aucun micro disponible (il est peut-être utilisé par une autre application).</i>'; $('hear').hidden = false; }
   };
   // Safari et Chrome coupent l'écoute après un silence : on relance tant que l'utilisateur ne l'a pas arrêtée
@@ -1339,6 +1345,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 // Accès pour les tests
 window.__sv = {
   speak,
+  recLang: () => rec?.lang,
   keepAlive: () => keepAlive,
   wakeLockUnusable,
   voices: () => voices.map(v => v.name),

@@ -213,12 +213,17 @@ function startListening() {
   // Région refusée une fois par le service (« language-not-supported ») : on n'y revient plus.
   const refused = (() => { try { return JSON.parse(ls.getItem('sv_recRefused') || '[]'); } catch { return []; } })();
   rec = new SR(); rec.lang = recLang(navigator.languages || [navigator.language], refused); rec.continuous = true; rec.interimResults = true;
+  const me = rec; // une ancienne écoute (remplacée) ne doit plus rien toucher
   // On reconstruit le texte de la session à partir de tous les résultats, en enlevant les doublons
   // connus de Chrome Android : une phrase rendue deux fois (l'une avec une confiance de 0),
   // ou des résultats « cumulés » qui répètent le début de la phrase précédente.
-  let base = finalTxt;
-  rec.onstart = () => { base = finalTxt; recNetFail = 0; };
+  // base = texte d'avant cette session. Pris à onstart, sauf si des résultats sont déjà arrivés
+  // (onstart en retard) : sinon la première phrase serait comptée deux fois.
+  let base = finalTxt, sessRes = false;
+  rec.onstart = () => { if (rec !== me) return; if (!sessRes) base = finalTxt; recNetFail = 0; };
   rec.onresult = e => {
+    if (rec !== me) return;
+    sessRes = true;
     const finals = []; let interim = '';
     for (let i = 0; i < e.results.length; i++) {
       const r = e.results[i], t = (r[0]?.transcript || '').trim(), c = r[0]?.confidence;
@@ -238,6 +243,7 @@ function startListening() {
     $('hear').scrollTop = 1e6;
   };
   rec.onerror = e => {
+    if (rec !== me) return;
     if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { stopListening(); $('heard').innerHTML = '<i>Micro refusé. Autorisez le micro dans les réglages du navigateur.</i>'; $('hear').hidden = false; }
     else if (e.error === 'network') { recNetFail++; $('heard').innerHTML = heardHTML(finalTxt) + ' <i class="neterr">Transcription impossible sans réseau : elle passe par les serveurs de Google ou d\'Apple. Nouvel essai dans quelques secondes…</i>'; }
     else if (e.error === 'language-not-supported' && rec.lang !== 'fr-FR') { // région inconnue du service : retour au français de France
@@ -248,7 +254,7 @@ function startListening() {
   };
   // Safari et Chrome coupent l'écoute après un silence : on relance tant que l'utilisateur ne l'a pas arrêtée
   // Sans réseau, on espace les essais (5 s, puis jusqu'à 30 s) au lieu de relancer 4 fois par seconde.
-  rec.onend = () => { if (listening && !recPaused) setTimeout(() => { try { rec.start(); } catch {} }, recNetFail ? Math.min(30000, 5000 * recNetFail) : 250); };
+  rec.onend = () => { if (rec !== me) return; if (sessRes) base = finalTxt; sessRes = false; if (listening && !recPaused) setTimeout(() => { try { rec.start(); } catch {} }, recNetFail ? Math.min(30000, 5000 * recNetFail) : 250); };
   listening = true; recPaused = false;
   try { rec.start(); } catch {}
   $('hear').hidden = false; $('btnListen').setAttribute('aria-pressed', 'true');
@@ -257,7 +263,9 @@ function startListening() {
 function stopListening() { listening = false; try { rec?.stop(); } catch {} $('btnListen').setAttribute('aria-pressed', 'false'); $('hear').hidden = true; }
 // Pendant que le téléphone parle, on n'écoute pas : sinon il transcrirait sa propre voix
 function pauseListening() { if (listening && rec) { recPaused = true; try { rec.abort(); } catch {} } }
-function resumeListening() { if (listening && rec && recPaused) { recPaused = false; setTimeout(() => { try { rec.start(); } catch {} }, 300); } }
+// Nouvelle instance après chaque phrase dite : sur iPhone, une reconnaissance qui a vu jouer du son
+// peut ne plus rien rendre, sans erreur (WebKit 321436) ; une instance neuve repart normalement.
+function resumeListening() { if (listening && rec && recPaused) { recPaused = false; setTimeout(() => { if (listening && !recPaused) startListening(); }, 300); } }
 $('btnListen').onclick = () => listening ? stopListening() : startListening();
 $('hear').onclick = e => {
   const b = e.target.closest('.hw'); if (b) { showSign(dict.find(b.dataset.k)); return; } // un mot entendu : son signe en LSF

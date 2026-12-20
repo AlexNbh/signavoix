@@ -8,20 +8,22 @@ const CAS = {
   'Android : phrase rendue deux fois': { attendu: 'bonjour', ev: [[R('bonjour', true, 0)], [R('bonjour', true, 0), R('bonjour', true, 0.92)]] },
   'Android : résultats cumulés': { attendu: 'bonjour comment ça va', ev: [[R('bonjour', true)], [R('bonjour', true), R('bonjour comment ça va', true)]] },
   'deux « oui » distincts': { attendu: 'oui oui', idx: [0, 1], ev: [[R('oui', true)], [R('oui', true), R('oui', true)]] },
+  // onstart qui arrive après les premiers résultats (machine chargée) : la phrase ne doit pas être doublée.
+  'onstart en retard': { attendu: 'bonjour', retard: 300, ev: [[R('bonjour', true, 0)], 'attente', [R('bonjour', true, 0), R('bonjour', true, 0.92)]] },
   'relance après un silence': { attendu: 'bonjour au revoir', ev: [[R('bonjour', true)], 'restart', [R('au revoir', true)]] }
 };
 (async () => {
   const b = await chromium.launch(); const out = {}; let ok = 0;
   for (const [nom, c] of [...Object.entries(CAS), ['sans réseau', { net: true }]]) {
     const ctx = await b.newContext({ serviceWorkers: 'block' });
-    await ctx.addInitScript(() => {
+    await ctx.addInitScript(retard => {
       window.__starts = 0;
-      class FakeSR { constructor() { window.__rec = this; } start() { __starts++; setTimeout(() => this.onstart?.(), 5); } stop() { this.onend?.(); } abort() { this.onend?.(); } }
+      class FakeSR { constructor() { window.__rec = this; } start() { __starts++; setTimeout(() => this.onstart?.(), retard); } stop() { this.onend?.(); } abort() { this.onend?.(); } }
       window.SpeechRecognition = window.webkitSpeechRecognition = FakeSR;
-    });
+    }, c.retard || 5);
     const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
     await p.goto((process.env.BASE || 'http://localhost:8765/') + 'index.html'); await p.waitForFunction(() => window.__sv, null, { timeout: 60000 });
-    await p.evaluate(() => document.getElementById('btnListen').click()); await p.waitForTimeout(100);
+    await p.evaluate(() => document.getElementById('btnListen').click()); await p.waitForTimeout(c.retard ? 0 : 100);
     let got;
     if (c.net) {
       await p.evaluate(() => { __rec.onerror({ error: 'network' }); __rec.onend(); });
@@ -30,6 +32,7 @@ const CAS = {
       const bon = got.message && got.relances === 1; ok += bon; out[nom] = { ...got, bon, errs };
     } else {
       for (const [k, e] of c.ev.entries()) {
+        if (e === 'attente') { await p.waitForTimeout(500); continue; }
         if (e === 'restart') { await p.evaluate(() => __rec.onend()); await p.waitForTimeout(400); continue; }
         await p.evaluate(list => __rec.onresult({ resultIndex: list.i, results: list.e.map(x => Object.assign([{ transcript: x.t, confidence: x.c }], { isFinal: x.fin })) }), { e, i: c.idx?.[k] || 0 });
       }

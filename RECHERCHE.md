@@ -969,3 +969,25 @@ Le gain de compréhension réel reste à vérifier avec une personne belge ou qu
 - Texte piégé injecté (balise `<img onerror>`, lien `javascript:`, `<script>`, envoi vers un serveur tiers par `fetch` et par une image) : avant, script exécuté et 0 blocage ; après, rien d'exécuté et 5 blocages.
 - `partage.test.js` simule désormais un serveur `*.supabase.co`.
 - Un échec isolé de `transcription.test.js` (minutage, machine chargée) n'a pas été reproduit sur 3 essais.
+
+## 20/12/2026, 18 h 52 UTC : transcription qui se fige sur iPhone après la voix, et texte doublé
+
+**Point de départ.** L'échec isolé de `transcription.test.js` à 17 h 52 (« bonjour bonjour » au lieu de « bonjour »). Ce n'était pas qu'un problème de test : si `onstart` arrive après les premiers résultats, l'app prenait la phrase déjà reçue pour du texte d'avant, et l'affichait deux fois.
+
+**Cherché.** L'ordre des évènements de `webkitSpeechRecognition` sur Safari, et ses blocages connus.
+
+**Trouvé.**
+- Rien de documenté sur `onresult` avant `onstart` ([MDN](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition/start_event)). Le code ne doit donc pas dépendre de cet ordre.
+- [WebKit 321436](https://bugs.webkit.org/show_bug.cgi?id=321436) (iOS 26.6, un seul appareil) : après qu'un son a joué, la reconnaissance peut ne plus rendre aucun résultat, sans erreur ni `onend`. Le contournement qui a marché pour le rapporteur : `abort()` avant la synthèse vocale, puis **une nouvelle instance** ensuite. SignaVoix faisait `abort()` puis relançait **la même instance**.
+- Autre rapport proche : résultats qui s'arrêtent après la première phrase sur iOS ([web-speech-api#96](https://github.com/WebAudio/web-speech-api/issues/96)).
+
+**Fait.**
+- Le texte d'avant la session n'est repris à `onstart` que si aucun résultat n'est encore arrivé. Il est aussi mis à jour à `onend`.
+- Après chaque phrase dite par le téléphone, l'écoute repart avec une instance neuve de la reconnaissance.
+- Une ancienne instance qui se manifeste après coup (résultat tardif, fin) est ignorée. Elle ne peut plus ni écrire, ni se relancer.
+
+**Mesure** :
+- `transcription.test.js`, nouveau cas « onstart en retard » : avant, « bonjour bonjour » ; après, « bonjour » (7/7).
+- `transcription-reprise.test.js` : avant, 1 instance réutilisée, et l'ancienne relancée 2 fois par un évènement tardif ; après, une instance neuve, le texte gardé (« bonjour quel sucre »), et l'ancienne ignorée.
+
+L'effet réel sur iOS 26.6 n'est pas vérifiable ici (il faut un iPhone).

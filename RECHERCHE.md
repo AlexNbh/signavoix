@@ -1050,4 +1050,8 @@ Le texte affiché à l'écran ne change pas. axe : 0 violation. Pas encore test�
 - Adresse à taper : 18 caractères de moins que le lien complet (27 au lieu de 45 pour « urgence » en local ; en ligne : `alexnbh.github.io/signavoix?lieu=urgence`).
 - Elle mène bien à la même page, avec le même lieu.
 - L'affiche tient toujours sur 1 page A4, même avec un nom de lieu de 80 caractères.
-- L'image toute prête `affiche-qr.png` n'est pas modifiée.
+- L'image toute prête `affiche-qr.png` a été refaite à 23 h 52 avec l'adresse en clair (même QR code, décodé : `https://alexnbh.github.io/signavoix/index.html`).
+
+## 20/12/2026, 23 h 52 UTC : affiche toute prête mise à jour
+
+L'image `affiche-qr.png` (proposée en téléchargement sur `qr.html` et dans le dépôt) n'avait pas l'adresse en clair ajoutée à 22 h 52. Je l'ai régénérée depuis `qr.html` : même taille (1200 × 1698), même QR code, vérifié par décodage avec jsQR (`https://alexnbh.github.io/signavoix/index.html`). Elle porte maintenant « Tapez : alexnbh.github.io/signavoix ». Pas d'autre recherche cette heure-ci.

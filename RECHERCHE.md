@@ -1101,3 +1101,23 @@ En préparant un essai « ajouter les vitesses au modèle », j'ai vu que `model
 
 - Applis déjà recensées (Rogervoice, Acceo, Elix, SignEveil, SpeakLiz) : rien de nouveau. Il n'existe toujours aucune appli grand public de reconnaissance de la LSF.
 - [arXiv 2510.22011](https://arxiv.org/abs/2510.22011v1), un article en français : CNN-LSTM sur points MediaPipe, 92 % selon ses propres tests. C'est un prototype de recherche, avec la même famille d'entrées que SignaVoix. Il ne dit pas comment il se comporte sur des signeurs jamais vus. Rien à reprendre.
+
+## 21/12/2026, 10 h 52 UTC : donner sa position aux secours (adopté : « Ma position »)
+
+- **Ce que dit la recherche.**
+  - Le 114 (SMS, appli, visio LSF) demande d'abord **où** l'on est ; ses agents posent la question par SMS ([gendarmerie, 2024](https://www.gendarmerie.interieur.gouv.fr/gendinfo/actualites/2024/journee-mondiale-des-sourds-le-114-est-leur-numero-d-urgence), [Selectra](https://selectra.info/telecom/actualites/marche/114-numero-urgence-sms-quand-utiliser)).
+  - Android et iOS ont la localisation automatique (AML) pendant un appel d'urgence ; elle est souvent mal exploitée ([JeChange](https://www.jechange.fr/telecom/mobile/news/appel-112-position-telephone-10-metres-pourquoi-secours-ignorent)). Aucune source ne confirme que le 114 la reçoit pour un **SMS**.
+  - L'appli officielle Urgence 114 partage la position ([INC](https://www.inc-conso.fr/content/urgence-114-une-application-pour-les-personnes-atteintes-de-deficiences-auditives)). SignaVoix renvoie déjà vers elle et ne la remplace pas.
+- **Adopté.** Un bouton « 📍 Ma position » sous les phrases d'urgence :
+  - la position n'est lue **que sur toucher** ;
+  - elle s'affiche en grand pour l'aidant, par exemple « 50.46690, 4.86746 (précision 12 m) » ;
+  - elle est ajoutée au lien « SMS au 114 » (`sms:114?&body=…`, forme comprise par iOS et Android) ;
+  - elle n'est ni dite à voix haute, ni gardée dans le téléphone, ni envoyée par l'appli. C'est la personne qui envoie le SMS.
+- **Mesure** (`tests/position.test.js`, position simulée) :
+  - avant, le SMS ne contenait aucune position ; après, il contient les coordonnées et la précision ;
+  - l'affichage en grand fait 73 px sur un écran de 390 px ;
+  - la position n'est jamais lue avant le toucher (0 lecture), et il n'y a aucune requête vers un autre site ;
+  - si l'accès est refusé, un message clair s'affiche et le SMS reste vide.
+- **À vérifier sur de vrais téléphones :**
+  - que l'appli SMS de l'iPhone et celle d'Android remplissent bien le texte ;
+  - qu'une précision de plus de 100 m (en intérieur) reste utile.

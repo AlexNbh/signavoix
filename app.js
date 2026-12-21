@@ -1198,11 +1198,27 @@ function renderQuick() {
   const own = vocab.map(v => v.text);
   const block = (title, list) => list.length ? `<h3>${title}</h3>` + list.map(p => `<button>${esc(p)}</button>`).join('') : '';
   // L'urgence est toujours proposée (en tête si le QR code est celui d'un lieu d'urgence, sinon en bas)
-  const urg = block('Urgence', PLACES.urgence.p) + '<p class="small sos">Pour joindre vous-même les secours : <a href="sms:114">SMS au 114</a> ou l\'appli <a href="https://www.urgence114.fr" target="_blank" rel="noopener">Urgence 114</a> (visio en LSF, tchat), gratuit, jour et nuit.</p>';
+  const urg = block('Urgence', PLACES.urgence.p) + '<p class="small sos">Pour joindre vous-même les secours : <a href="sms:114" id="sms114">SMS au 114</a> ou l\'appli <a href="https://www.urgence114.fr" target="_blank" rel="noopener">Urgence 114</a> (visio en LSF, tchat), gratuit, jour et nuit. <button type="button" class="linkish" id="sosPos">📍 Ma position</button> (lue sur le téléphone, jamais envoyée par l\'appli : elle s\'affiche en grand et s\'ajoute au SMS)</p>';
   const typed = typedTop(); const mine = typed.length ? block('Déjà écrites', typed) + '<p class="small"><button type="button" class="linkish" id="typedClear">Oublier les phrases écrites</button></p>' : '';
   $('quickList').innerHTML = (place === 'urgence' ? urg : place !== 'general' ? block(PLACES[place].n.replace('· ', ''), PLACES[place].p) : '') + mine + block('Essentiel', PLACES.general.p) + block('Mes signes', own) + (place !== 'urgence' ? urg : '');
 }
-$('quickList').onclick = e => { if (e.target.id === 'typedClear') { ls.removeItem('sv_typed'); renderQuick(); return; } if (e.target.tagName === 'BUTTON') { speak(e.target.textContent, { interrupt: true }); feedback(); } };
+$('quickList').onclick = e => { if (e.target.id === 'sosPos') { myPosition(); return; } if (e.target.id === 'typedClear') { ls.removeItem('sv_typed'); renderQuick(); return; } if (e.target.tagName === 'BUTTON') { speak(e.target.textContent, { interrupt: true }); feedback(); } };
+// « Ma position » : seulement sur toucher, gardée en mémoire le temps de la page, jamais envoyée par
+// l'appli. Le 114 demande où l'on est ; on l'affiche en grand (pour l'aidant) et on la met dans le SMS.
+// « sms:114?&body= » est la forme comprise à la fois par iOS et Android.
+function posText(c) { return `${c.latitude.toFixed(5)}, ${c.longitude.toFixed(5)} (précision ${Math.round(c.accuracy)} m)`; }
+function myPosition() {
+  const b = $('sosPos');
+  if (!navigator.geolocation) { b.textContent = 'Position indisponible sur ce téléphone'; return; }
+  b.textContent = '📍 Recherche de la position…';
+  navigator.geolocation.getCurrentPosition(p => {
+    const t = posText(p.coords);
+    b.textContent = '📍 ' + t;
+    const sms = $('sms114'); if (sms) sms.href = 'sms:114?&body=' + encodeURIComponent('Je suis sourd(e), j\'ai besoin d\'aide. Ma position GPS : ' + t);
+    openShow('Ma position : ' + t);
+  }, err => { b.textContent = err.code === 1 ? '📍 Position refusée (réglages du téléphone)' : '📍 Position introuvable, réessayer'; },
+  { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 });
+}
 // Phrases déjà écrites : redites d'un toucher au lieu d'être retapées (gardées sur le téléphone seulement).
 function typedList() { try { return JSON.parse(ls.getItem('sv_typed') || '[]'); } catch { return []; } }
 function rememberTyped(t) {
@@ -1244,10 +1260,10 @@ function fitShow() {
   if (trop()) el.classList.add('casse'); // un mot trop long même en petit (adresse, lien) : on le coupe
 }
 let showBack = null;
-function openShow() {
-  if (!lastSpoken) return;
+function openShow(txt) {
+  txt = typeof txt === 'string' ? txt : lastSpoken; if (!txt) return;
   showBack = document.activeElement;
-  const sp = document.createElement('span'); sp.textContent = lastSpoken; $('showTxt').replaceChildren(sp); $('show').hidden = false; fitShow(); $('showClose').focus();
+  const sp = document.createElement('span'); sp.textContent = txt; $('showTxt').replaceChildren(sp); $('show').hidden = false; fitShow(); $('showClose').focus();
 }
 function closeShow() { $('show').hidden = true; $('show').classList.remove('flip'); showBack?.focus?.(); }
 $('btnShow').onclick = openShow; $('quickShow').onclick = openShow;

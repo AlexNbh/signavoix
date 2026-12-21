@@ -54,4 +54,5 @@ Le script choisit tout seul des poids 8 bits ou 16 bits, selon ce qui préserve 
 - qrcode-generator (`vendor/qrcode.mjs`) : Kazuhiko Arase, licence MIT.
 - Modèle de l'alphabet LSF (`models/letters.json`, fonctions de calcul dans `spell.js`) : « Open LSF alphabet model » v0.1, Eliott Montagnon et Leonardo (CentraleSupélec), https://github.com/CodeEliott/lsf-alphabet, licence Apache 2.0.
 - Vidéos du dictionnaire (`videos/`, liste `models/lsf_fr_mots.json`) : jeu de données LSF_data (Hugging Face « Langue-des-signes-francaise/LSF_data », origine Laura Jauvert, LSF @ Éducation nationale, Elix — Signes de sens), licence MIT, réencodées en H.264 320 px ; liste des mots reprise du projet https://github.com/adja2023/French-Sign-Language. Outils : `tools/fr_lexique.mjs`, `tools/fr_dict.mjs`.
+- **Ma position** (phrases d'urgence) : sur toucher seulement, la position GPS s'affiche en grand et s'ajoute au SMS au 114. L'appli ne l'envoie jamais elle-même et ne la garde pas.
 - Corpus LSFB (pour le vocabulaire de base) : Université de Namur, licence CC BY-NC-SA 4.0. Un modèle entraîné sur ce corpus ne peut pas être utilisé commercialement et se partage sous la même licence.

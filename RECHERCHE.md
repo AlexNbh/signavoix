@@ -1083,3 +1083,14 @@ J'ai relu les ajouts de la journée en cherchant les cas limites, sans recherche
 - la CSP ne s'applique qu'à `index.html`, et `qr.html` garde son script en ligne.
 
 La transcription sur l'appareil (Chrome 139+) reste en attente d'un essai sur un vrai Android (voir 18/12).
+
+## 21/12/2026, 06 h 52 UTC : deux travaux récents sur la reconnaissance à partir des points du corps
+
+- **Transformeur « sensible au mouvement », léger et indépendant du signeur** ([Springer, décembre 2026](https://link.springer.com/article/10.1007/s44584-026-00019-4)) :
+  - points MediaPipe Holistic (corps et mains), séquences de 30 images de 225 valeurs, avec en plus les vitesses des points ;
+  - son but rejoint le nôtre : reconnaître des signeurs jamais vus ;
+  - licence de l'article et du code non vérifiée.
+- **Sous-ensemble de points pour la LIBRAS** ([arXiv 2510.24887](https://arxiv.org/html/2510.24887v4)) : un sous-ensemble bien choisi de points rend la reconnaissance plus juste **et** 5 fois plus rapide qu'avec tous les points.
+- **Pour SignaVoix.** Le modèle de base utilise déjà un sous-ensemble choisi : 98 valeurs par image (mains dans le repère du corps, quelques points du visage, épaules). Les vitesses sont déjà calculées pour découper les gestes (`motionOf`), mais pas données au modèle.
+  - Ajouter les vitesses à l'entrée du modèle est une piste plausible pour les signeurs inconnus.
+  - Elle demande un réentraînement complet, puis une comparaison sur les 14 signeurs mis de côté. C'est trop lourd pour un cycle d'une heure : piste notée, pas de changement.

@@ -1141,3 +1141,16 @@ En préparant un essai « ajouter les vitesses au modèle », j'ai vu que `model
   - « Ma position » marche partout. Hors de France, elle est seulement affichée en grand.
 - **Mesure** (`tests/secours-pays.test.js`, 7 cas de fuseau et de langue) : 2/7 corrects avant, 7/7 après. Les tests urgence et position sont maintenant réglés sur la France pour rester stables.
 - **Pas d'intérêt** pour la reconnaissance elle-même. MediaPipe tasks-vision est toujours en 1.5.0 (1.5.1 seulement en `nightly`), et lsfb-dataset toujours en 2.0.1.
+
+## 21/12/2026, 12 h 52 UTC : phrases adaptées au pays (carte de santé)
+
+- **Ce qui a été cherché.** Après la correction des secours, les autres phrases toutes faites propres à la France. La phrase de pharmacie « Voici ma carte Vitale » ne veut rien dire en Belgique.
+- **Ce qui a été trouvé.** En Belgique, le pharmacien lit la **carte d'identité électronique (eID)**. Elle donne accès aux ordonnances électroniques, qui sont rattachées au numéro NISS ([INAMI](https://www.inami.fgov.be/fr/themes/soins-de-sante-cout-et-remboursement/les-prestations-de-sante-que-vous-rembourse-votre-mutualite/medicaments/prescrire-un-medicament/la-dematerialisation-de-la-prescription-electronique), [Le Quotidien du pharmacien](https://www.lequotidiendupharmacien.fr/exercice-pro/politique-de-sante/interview-de-koen-straetmans-la-belgique-montre-la-voie)). La carte SIS est en voie de disparition ([Wikipédia](https://en.wikipedia.org/wiki/SIS_Card)). En Suisse et au Québec, on présente la carte d'assurance maladie.
+- **Adopté.** Selon le pays détecté (même règle que pour les secours) :
+  - Belgique : « Voici ma carte d'identité » ;
+  - Suisse, Canada et ailleurs : « Voici ma carte d'assurance maladie » ;
+  - France : la phrase reste « Voici ma carte Vitale ».
+- **Mesure** (`tests/secours-pays.test.js`, 7 cas) :
+  - avant, la carte était juste dans 2 cas sur 7 (les deux cas France) ;
+  - après, elle est juste dans 7 cas sur 7.
+- **Vérifié, rien d'autre à changer.** Les autres phrases toutes faites conviennent dans les quatre pays. « L'addition » se dit « la facture » au Québec, mais reste comprise.

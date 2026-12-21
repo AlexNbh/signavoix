@@ -1199,6 +1199,9 @@ const SOS_NUM = SOS === 'CA' ? '911' : '112';
 const SOS_HELP = SOS === 'FR' ? 'Pour joindre vous-même les secours : <a href="sms:114" id="sms114">SMS au 114</a> ou l\'appli <a href="https://www.urgence114.fr" target="_blank" rel="noopener">Urgence 114</a> (visio en LSF, tchat), gratuit, jour et nuit.'
   : SOS === 'BE' ? 'Pour joindre vous-même les secours : l\'appli <b>112 BE</b>, bouton de chat direct pour les personnes sourdes, gratuit. Il existe aussi des numéros SMS d\'urgence, à demander à l\'avance (<a href="https://112.be/fr/sms" target="_blank" rel="noopener">112.be/fr/sms</a>). Le 112 ne reçoit pas les SMS.'
   : 'Pour joindre vous-même les secours, renseignez-vous à l\'avance sur le service pour personnes sourdes de votre pays (en France le 114, en Belgique l\'appli 112 BE).';
+// La carte Vitale n'existe qu'en France : en Belgique, le pharmacien lit la carte d'identité (eID),
+// qui donne accès aux ordonnances électroniques ; en Suisse et au Canada, c'est la carte d'assurance maladie.
+if (SOS !== 'FR') PLACES.pharmacie.p = PLACES.pharmacie.p.map(p => p === 'Voici ma carte Vitale' ? (SOS === 'BE' ? 'Voici ma carte d\'identité' : 'Voici ma carte d\'assurance maladie') : p);
 const place = PLACES[params.get('lieu')] ? params.get('lieu') : 'general';
 function renderQuick() {
   $('placeName').textContent = PLACES[place].n;

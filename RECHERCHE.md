@@ -1066,3 +1066,9 @@ L'image `affiche-qr.png` (proposée en téléchargement sur `qr.html` et dans le
   - **Intérêt** : c'est exactement le type de données qui manque à SignaVoix (signeurs variés, téléphones, lumière ordinaire). Pas utilisable sans accord de l'équipe.
 - **GeoQuery-LSFB** ([sign-lang@LREC 2026](https://www.sign-lang.uni-hamburg.de/lrec/pub/26002.html), CC BY-NC 4.0) : des phrases en LSFB (questions de géographie), pour la traduction. Inutile pour reconnaître des signes isolés.
 - **Conclusion** : le LSFB-Lab de Namur, déjà à l'origine de la base de signes de l'app (LSFB-ISOL/CONT), est le partenaire le plus logique si la collecte ou un partage de données est envisagé. À garder pour un éventuel message au laboratoire, qui reste la décision de l'utilisateur.
+
+## 21/12/2026, 01 h 52 UTC : nouvelle version des données LSFB ? (non)
+
+- Le paquet Python `lsfb-dataset` en est toujours à la version 2.0.1 (août 2023), sur PyPI.
+- Le site [lsfb.info.unamur.be](https://lsfb.info.unamur.be/) est une application JavaScript, et sa page ne contient aucun texte annonçant une nouvelle version.
+- Les données utilisées par l'app (LSFB-ISOL et LSFB-CONT, CC BY-NC-SA 4.0) sont donc à jour. Rien à refaire.

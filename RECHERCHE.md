@@ -1154,3 +1154,9 @@ En préparant un essai « ajouter les vitesses au modèle », j'ai vu que `model
   - avant, la carte était juste dans 2 cas sur 7 (les deux cas France) ;
   - après, elle est juste dans 7 cas sur 7.
 - **Vérifié, rien d'autre à changer.** Les autres phrases toutes faites conviennent dans les quatre pays. « L'addition » se dit « la facture » au Québec, mais reste comprise.
+
+## 21/12/2026, 13 h 52 UTC : veille données (rien de neuf)
+
+- Cherché : un nouveau jeu de données LSF ou LSFB publié en décembre 2026. Rien trouvé. Les sources restent LSFB-ISOL/CONT ([Fink et al., 2021](https://humalearn.info.unamur.be/publication/fink_2021_ijcnn/)) et le Corpus LSFB (CC BY-NC-SA 4.0, inscription requise, [compendium de Hambourg](https://www.sign-lang.uni-hamburg.de/lr/compendium/corpus/lsfbcorpus.html)).
+- Trouvé : une revue de 120 jeux de données publics de langues des signes, dans 35 langues ([arXiv 2606.19352](https://arxiv.org/html/2606.19352), licence arXiv non exclusive). Elle cite LSFB parmi les jeux de référence. C'est une revue : elle n'apporte pas de nouvelles données.
+- Rien à changer dans SignaVoix.

@@ -1072,3 +1072,14 @@ L'image `affiche-qr.png` (proposée en téléchargement sur `qr.html` et dans le
 - Le paquet Python `lsfb-dataset` en est toujours à la version 2.0.1 (août 2023), sur PyPI.
 - Le site [lsfb.info.unamur.be](https://lsfb.info.unamur.be/) est une application JavaScript, et sa page ne contient aucun texte annonçant une nouvelle version.
 - Les données utilisées par l'app (LSFB-ISOL et LSFB-CONT, CC BY-NC-SA 4.0) sont donc à jour. Rien à refaire.
+
+## 21/12/2026, 02 h 52 UTC : relecture des changements du 20/12 (rien à corriger)
+
+J'ai relu les ajouts de la journée en cherchant les cas limites, sans recherche externe nouvelle. Aucun défaut trouvé :
+- `announce` après effacement de la transcription : le texte d'avant est vide, c'est donc la phrase en cours qui est annoncée ;
+- la région de transcription refusée est relue à chaque nouvelle instance ;
+- les gardes `rec !== me` couvrent onstart, onresult, onerror et onend ;
+- la sonde de taille de texte s'exécute une fois le `body` prêt (script module, chargé en différé) ;
+- la CSP ne s'applique qu'à `index.html`, et `qr.html` garde son script en ligne.
+
+La transcription sur l'appareil (Chrome 139+) reste en attente d'un essai sur un vrai Android (voir 18/12).

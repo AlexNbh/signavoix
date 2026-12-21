@@ -42,3 +42,15 @@ export function recLang(navLangs = [], refused = []) {
   const w = wantedLang(navLangs), r = REC_REGIONS.find(x => x.toLowerCase() === w);
   return r && !refused.includes(r) ? r : 'fr-FR';
 }
+
+// Pays pour les secours : le fuseau horaire dit où est le téléphone (un téléphone belge est souvent
+// réglé en fr-FR), la langue sert de repli. Le 114 n'existe qu'en France ; en Belgique c'est l'appli
+// 112 BE (chat direct pour les personnes sourdes) ou des numéros SMS à demander d'avance.
+const TZ = { 'Europe/Paris': 'FR', 'Europe/Brussels': 'BE', 'Europe/Zurich': 'CH', 'Europe/Luxembourg': 'LU', 'Europe/Monaco': 'FR',
+  'America/Toronto': 'CA', 'America/Montreal': 'CA', 'America/Moncton': 'CA', 'America/Halifax': 'CA', 'America/Vancouver': 'CA', 'America/Winnipeg': 'CA', 'America/Edmonton': 'CA',
+  'Indian/Reunion': 'FR', 'America/Guadeloupe': 'FR', 'America/Martinique': 'FR', 'America/Cayenne': 'FR', 'Indian/Mayotte': 'FR' };
+export function sosRegion(tz = '', navLangs = []) {
+  if (TZ[tz]) return TZ[tz];
+  for (const l of navLangs) { const m = /^[a-z]{2,3}-([a-z]{2})\b/i.exec(l || ''); if (m) return m[1].toUpperCase(); }
+  return 'FR';
+}

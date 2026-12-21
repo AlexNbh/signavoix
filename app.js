@@ -6,7 +6,7 @@ import { loadBaseModel } from './model.js';
 import { loadSpeller } from './spell.js';
 import { rawFrame, resampleRaw, encodeRaw, sampleFromRaw } from './raw.js';
 import { kvGet, kvSet, kvDel, writer } from './kv.js';
-import { rankVoices, recLang } from './voices.js';
+import { rankVoices, recLang, sosRegion } from './voices.js';
 import { forSpeech } from './parle.js';
 import { osTextScale, defaultTextSize } from './textscale.js';
 import { loadDict } from './dict.js';
@@ -1192,13 +1192,20 @@ const PLACES = {
   // elle, appelle le 112. Le 114 demande une adresse précise : d'où « Quelle est l'adresse ici ? ».
   urgence: { n: '· Urgence', p: ['Appelez les secours, le 112, s\'il vous plaît', 'Je suis sourd(e), je ne peux pas téléphoner', 'Quelle est l\'adresse exacte ici ?', 'Quelqu\'un est blessé', 'J\'ai du mal à respirer', 'Restez avec moi s\'il vous plaît', 'Je suis perdu(e)'] }
 };
+// Le moyen de joindre soi-même les secours dépend du pays (le 114 n'existe qu'en France).
+let tzName = ''; try { tzName = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch {}
+const SOS = sosRegion(tzName, navigator.languages || [navigator.language]);
+const SOS_NUM = SOS === 'CA' ? '911' : '112';
+const SOS_HELP = SOS === 'FR' ? 'Pour joindre vous-même les secours : <a href="sms:114" id="sms114">SMS au 114</a> ou l\'appli <a href="https://www.urgence114.fr" target="_blank" rel="noopener">Urgence 114</a> (visio en LSF, tchat), gratuit, jour et nuit.'
+  : SOS === 'BE' ? 'Pour joindre vous-même les secours : l\'appli <b>112 BE</b>, bouton de chat direct pour les personnes sourdes, gratuit. Il existe aussi des numéros SMS d\'urgence, à demander à l\'avance (<a href="https://112.be/fr/sms" target="_blank" rel="noopener">112.be/fr/sms</a>). Le 112 ne reçoit pas les SMS.'
+  : 'Pour joindre vous-même les secours, renseignez-vous à l\'avance sur le service pour personnes sourdes de votre pays (en France le 114, en Belgique l\'appli 112 BE).';
 const place = PLACES[params.get('lieu')] ? params.get('lieu') : 'general';
 function renderQuick() {
   $('placeName').textContent = PLACES[place].n;
   const own = vocab.map(v => v.text);
   const block = (title, list) => list.length ? `<h3>${title}</h3>` + list.map(p => `<button>${esc(p)}</button>`).join('') : '';
   // L'urgence est toujours proposée (en tête si le QR code est celui d'un lieu d'urgence, sinon en bas)
-  const urg = block('Urgence', PLACES.urgence.p) + '<p class="small sos">Pour joindre vous-même les secours : <a href="sms:114" id="sms114">SMS au 114</a> ou l\'appli <a href="https://www.urgence114.fr" target="_blank" rel="noopener">Urgence 114</a> (visio en LSF, tchat), gratuit, jour et nuit. <button type="button" class="linkish" id="sosPos">📍 Ma position</button> (lue sur le téléphone, jamais envoyée par l\'appli : elle s\'affiche en grand et s\'ajoute au SMS)</p>';
+  const urg = block('Urgence', PLACES.urgence.p.map(p => SOS_NUM === '112' ? p : p.replace('le 112', 'le ' + SOS_NUM))) + '<p class="small sos">' + SOS_HELP + ' <button type="button" class="linkish" id="sosPos">📍 Ma position</button> (lue sur le téléphone, jamais envoyée par l\'appli : elle s\'affiche en grand' + (SOS === 'FR' ? ' et s\'ajoute au SMS' : ', à montrer ou à recopier') + ')</p>';
   const typed = typedTop(); const mine = typed.length ? block('Déjà écrites', typed) + '<p class="small"><button type="button" class="linkish" id="typedClear">Oublier les phrases écrites</button></p>' : '';
   $('quickList').innerHTML = (place === 'urgence' ? urg : place !== 'general' ? block(PLACES[place].n.replace('· ', ''), PLACES[place].p) : '') + mine + block('Essentiel', PLACES.general.p) + block('Mes signes', own) + (place !== 'urgence' ? urg : '');
 }

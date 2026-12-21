@@ -3,7 +3,7 @@
 const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch();
-  const c = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+  const c = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block', timezoneId: 'Europe/Paris', locale: 'fr-FR' });
   const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   const look = async q => {
     await p.goto((process.env.BASE || 'http://localhost:8765/') + 'index.html' + q); await p.waitForFunction(() => window.__sv, null, { timeout: 60000 });

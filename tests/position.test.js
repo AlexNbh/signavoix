@@ -1,11 +1,12 @@
 // « Ma position » (phrases d'urgence) : lue seulement sur toucher, affichée en grand pour l'aidant,
+// (Téléphone réglé en France : le SMS au 114 n'est proposé qu'en France, voir secours-pays.test.js.)
 // ajoutée au SMS au 114 (que la personne envoie elle-même) et jamais envoyée ailleurs par l'appli.
 const { chromium } = require('playwright');
 const BASE = process.env.BASE || 'http://localhost:8765/';
 (async () => {
   const b = await chromium.launch(); const errs = [], pb = [];
   const run = async (perm) => {
-    const c = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block', permissions: perm ? ['geolocation'] : [], geolocation: { latitude: 50.4669, longitude: 4.86746, accuracy: 12.4 } });
+    const c = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block', timezoneId: 'Europe/Paris', locale: 'fr-FR', permissions: perm ? ['geolocation'] : [], geolocation: { latitude: 50.4669, longitude: 4.86746, accuracy: 12.4 } });
     await c.addInitScript(() => {
       window.__said = []; window.__geo = 0;
       const g = navigator.geolocation, f = g.getCurrentPosition.bind(g); g.getCurrentPosition = (...a) => { __geo++; return f(...a); };

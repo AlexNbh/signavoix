@@ -1121,3 +1121,23 @@ En préparant un essai « ajouter les vitesses au modèle », j'ai vu que `model
 - **À vérifier sur de vrais téléphones :**
   - que l'appli SMS de l'iPhone et celle d'Android remplissent bien le texte ;
   - qu'une précision de plus de 100 m (en intérieur) reste utile.
+
+## 21/12/2026, 11 h 52 UTC : les secours ne sont pas les mêmes selon le pays (corrigé)
+
+- **Ce qui a été cherché.** Comment une personne sourde joint les secours en Belgique, en Suisse et au Canada. L'ami qui teste SignaVoix signe en LSFB, donc il vit sans doute en Belgique.
+- **Ce qui a été trouvé.**
+  - Le **114 n'existe qu'en France**.
+  - En Belgique, depuis le 3 décembre 2026, l'appli **112 BE** a un bouton de **chat direct** pour les personnes sourdes ou malentendantes ([DH](https://www.dhnet.be/dernieres-depeches/2026/12/03/le-112-est-desormais-accessible-aux-personnes-sourdes-et-malentendantes-HPYW7BJLDFELTLJJA766P5G2O4/), [Brussels Times](https://www.brusselstimes.com/2434443/belgiums-112-app-launches-direct-emergency-chat-for-deaf-and-speech-impaired-users)). Avant, il fallait d'abord passer un appel.
+  - Le 112, le 100 et le 101 belges ne reçoivent pas les SMS. Il existe des numéros SMS spéciaux, à demander à l'avance avec une carte SIM belge ([112.be/fr/sms](https://112.be/en/SMS), [police.be](https://www.police.be/5342/fr/questions/sourd-ou-malentendant)).
+  - En Suisse, je n'ai pas trouvé de service SMS d'urgence confirmé ([ch.ch](https://www.ch.ch/fr/numeros-urgence-premiers-secours/)).
+  - Au Canada, le numéro est le 911.
+- **Défaut trouvé dans SignaVoix.** L'appli proposait « SMS au 114 » partout, y compris sur un téléphone belge, où ce SMS ne marche pas.
+- **Corrigé.**
+  - Le pays est déduit du **fuseau horaire**, et de la langue en repli : un téléphone belge est souvent réglé en fr-FR.
+  - **France** : 114 (SMS avec la position, appli Urgence 114).
+  - **Belgique** : appli 112 BE (chat direct) et lien vers la page des numéros SMS. Il est précisé que le 112 ne reçoit pas les SMS.
+  - **Canada** : la phrase dit « le 911 ».
+  - **Ailleurs** : conseil de se renseigner à l'avance, sans faux numéro.
+  - « Ma position » marche partout. Hors de France, elle est seulement affichée en grand.
+- **Mesure** (`tests/secours-pays.test.js`, 7 cas de fuseau et de langue) : 2/7 corrects avant, 7/7 après. Les tests urgence et position sont maintenant réglés sur la France pour rester stables.
+- **Pas d'intérêt** pour la reconnaissance elle-même. MediaPipe tasks-vision est toujours en 1.5.0 (1.5.1 seulement en `nightly`), et lsfb-dataset toujours en 2.0.1.

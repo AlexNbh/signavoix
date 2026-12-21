@@ -1055,3 +1055,14 @@ Le texte affiché à l'écran ne change pas. axe : 0 violation. Pas encore test�
 ## 20/12/2026, 23 h 52 UTC : affiche toute prête mise à jour
 
 L'image `affiche-qr.png` (proposée en téléchargement sur `qr.html` et dans le dépôt) n'avait pas l'adresse en clair ajoutée à 22 h 52. Je l'ai régénérée depuis `qr.html` : même taille (1200 × 1698), même QR code, vérifié par décodage avec jsQR (`https://alexnbh.github.io/signavoix/index.html`). Elle porte maintenant « Tapez : alexnbh.github.io/signavoix ». Pas d'autre recherche cette heure-ci.
+
+## 21/12/2026, 00 h 52 UTC : nouveautés du LSFB-Lab (Namur) en 2026
+
+- MediaPipe : toujours 1.5.0 en stable.
+- **Mot-Signe (MOSI)**, [mot-signe.be](https://mot-signe.be) ([article sign-lang@LREC 2026](https://www.sign-lang.uni-hamburg.de/lrec/pub/26022.html), [annonce UNamur](https://unamur.be/en/newsroom/mosi-word-sign-bilingual-reading-aid-french-langue-des-signes-de-belgique-francophone-lsfb)) :
+  - outil bilingue français–LSFB (site et extension de navigateur) ;
+  - plus de 3 000 signes LSFB enregistrés par la communauté, « en conditions réelles » ;
+  - aucune licence ni téléchargement en masse annoncés pour les vidéos.
+  - **Intérêt** : c'est exactement le type de données qui manque à SignaVoix (signeurs variés, téléphones, lumière ordinaire). Pas utilisable sans accord de l'équipe.
+- **GeoQuery-LSFB** ([sign-lang@LREC 2026](https://www.sign-lang.uni-hamburg.de/lrec/pub/26002.html), CC BY-NC 4.0) : des phrases en LSFB (questions de géographie), pour la traduction. Inutile pour reconnaître des signes isolés.
+- **Conclusion** : le LSFB-Lab de Namur, déjà à l'origine de la base de signes de l'app (LSFB-ISOL/CONT), est le partenaire le plus logique si la collecte ou un partage de données est envisagé. À garder pour un éventuel message au laboratoire, qui reste la décision de l'utilisateur.

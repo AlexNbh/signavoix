@@ -1160,3 +1160,14 @@ En préparant un essai « ajouter les vitesses au modèle », j'ai vu que `model
 - Cherché : un nouveau jeu de données LSF ou LSFB publié en décembre 2026. Rien trouvé. Les sources restent LSFB-ISOL/CONT ([Fink et al., 2021](https://humalearn.info.unamur.be/publication/fink_2021_ijcnn/)) et le Corpus LSFB (CC BY-NC-SA 4.0, inscription requise, [compendium de Hambourg](https://www.sign-lang.uni-hamburg.de/lr/compendium/corpus/lsfbcorpus.html)).
 - Trouvé : une revue de 120 jeux de données publics de langues des signes, dans 35 langues ([arXiv 2606.19352](https://arxiv.org/html/2606.19352), licence arXiv non exclusive). Elle cite LSFB parmi les jeux de référence. C'est une revue : elle n'apporte pas de nouvelles données.
 - Rien à changer dans SignaVoix.
+
+## 21/12/2026, 14 h 52 UTC : dépôts GitHub mis à jour cette semaine (rien de neuf pour la LSF)
+
+- Cherché : les dépôts « sign language » mis à jour depuis le 14/12/2026, triés par étoiles (`gh search repos`).
+- Trouvé :
+  - [signdict/website](https://github.com/signdict/website) (MPL-2.0) : un dictionnaire de langue des signes allemande, sans reconnaissance.
+  - [SignRAG](https://github.com/shahelaojieraozhi/SignRAG) (sans licence) : de la traduction par serveur.
+  - [Sign-Language-Mocap-Archive](https://github.com/StudioGalt/Sign-Language-Mocap-Archive) (CC0) : des signes ASL en capture de mouvement, donc pas de la LSF.
+  - [sanket](https://github.com/aashoday/sanket) (AGPL-3.0) : la reconnaissance continue de la langue des signes indienne. Sa licence est incompatible avec une reprise de code dans SignaVoix.
+  - Le reste : des alphabets ASL et d'autres langues, avec MediaPipe et Python.
+- Rien de neuf pour la LSF ou la LSFB, et rien à reprendre.

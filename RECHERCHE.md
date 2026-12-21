@@ -1096,3 +1096,8 @@ La transcription sur l'appareil (Chrome 139+) reste en attente d'un essai sur un
 ## 21/12/2026, 07 h 52 UTC : vérification
 
 En préparant un essai « ajouter les vitesses au modèle », j'ai vu que `modelInput` les fournit déjà (28 images × 98 positions + 28 × 98 différences). La note de 06 h 52 est corrigée. Il n'y a pas d'essai à faire, et rien d'autre de neuf.
+
+## 21/12/2026, 09 h 52 UTC : applis et prototypes francophones (rien de neuf d'utile)
+
+- Applis déjà recensées (Rogervoice, Acceo, Elix, SignEveil, SpeakLiz) : rien de nouveau. Il n'existe toujours aucune appli grand public de reconnaissance de la LSF.
+- [arXiv 2510.22011](https://arxiv.org/abs/2510.22011v1), un article en français : CNN-LSTM sur points MediaPipe, 92 % selon ses propres tests. C'est un prototype de recherche, avec la même famille d'entrées que SignaVoix. Il ne dit pas comment il se comporte sur des signeurs jamais vus. Rien à reprendre.

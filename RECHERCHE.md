@@ -1091,6 +1091,8 @@ La transcription sur l'appareil (Chrome 139+) reste en attente d'un essai sur un
   - son but rejoint le nôtre : reconnaître des signeurs jamais vus ;
   - licence de l'article et du code non vérifiée.
 - **Sous-ensemble de points pour la LIBRAS** ([arXiv 2510.24887](https://arxiv.org/html/2510.24887v4)) : un sous-ensemble bien choisi de points rend la reconnaissance plus juste **et** 5 fois plus rapide qu'avec tous les points.
-- **Pour SignaVoix.** Le modèle de base utilise déjà un sous-ensemble choisi : 98 valeurs par image (mains dans le repère du corps, quelques points du visage, épaules). Les vitesses sont déjà calculées pour découper les gestes (`motionOf`), mais pas données au modèle.
-  - Ajouter les vitesses à l'entrée du modèle est une piste plausible pour les signeurs inconnus.
-  - Elle demande un réentraînement complet, puis une comparaison sur les 14 signeurs mis de côté. C'est trop lourd pour un cycle d'une heure : piste notée, pas de changement.
+- **Pour SignaVoix.** Le modèle de base utilise déjà un sous-ensemble choisi : 98 valeurs par image (mains dans le repère du corps, quelques points du visage, épaules). Il reçoit aussi déjà les vitesses : `modelInput` (dans `features.js`) ajoute les différences d'une image à l'autre, soit 28 × 98 × 2 valeurs. Les deux idées sont donc déjà appliquées. *(Corrigé à 07 h 52 : la première version de cette note disait à tort que les vitesses n'étaient pas données au modèle.)*
+
+## 21/12/2026, 07 h 52 UTC : vérification
+
+En préparant un essai « ajouter les vitesses au modèle », j'ai vu que `modelInput` les fournit déjà (28 images × 98 positions + 28 × 98 différences). La note de 06 h 52 est corrigée. Il n'y a pas d'essai à faire, et rien d'autre de neuf.

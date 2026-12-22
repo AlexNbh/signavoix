@@ -1272,3 +1272,20 @@ En préparant un essai « ajouter les vitesses au modèle », j'ai vu que `model
 - **IRIS** (Sopra Steria et Université Paris-Saclay, [présentation](https://www.universite-paris-saclay.fr/sites/default/files/2025-03/IRIS-SOPRA.pdf)) : un agent conversationnel qui **signe** (avatar). C'est l'autre sens, de l'entendant vers le sourd : il ne fait pas concurrence à la reconnaissance.
 - Pas d'appli grand public de reconnaissance de la LSF annoncée. Rien à changer.
 - **Point à suivre.** Si Gboard sort avec la LSF, SignaVoix pourra se présenter comme l'option **sans cloud**. Le README le dit déjà (« rien ne quitte le téléphone »).
+
+## 22/12/2026, 20 h 52 UTC : garder la main plus longtemps ? (mesuré, non adopté)
+
+- **Longueur réelle des trous** (1 139 vidéos de LSF française, MediaPipe) :
+  - 1 image : 2 815 trous ; 2 images : 689 ; 3 images : 453 ;
+  - 4 à 8 images : 1 413 trous en tout ; 9 images et plus : 782.
+- **Essai** (`main_perdue_eval.mjs`, `REAL=1`, pertes tirées selon cette répartition jusqu'à 10 images, 1 990 gestes de signeurs jamais vus). Sans maintien, le top-1 est de 49,6 % ; on fait varier la durée maximale de maintien :
+
+| durée max. | top-1 | top-5 |
+|---|---|---|
+| 3 images (actuel) | 51,3 % | 78,1 % |
+| 5 images | 51,5 % | 78,6 % |
+| 8 images | 51,9 % | 78,9 % |
+
+- **Décision : on garde 3 images.**
+  - Passer de 3 à 8 images ne gagne que 0,6 point (12 gestes sur 1 990), dans une simulation qui suppose que **tous** les longs trous sont des pertes du détecteur.
+  - En vrai, une partie des trous de 4 images ou plus correspond à une main réellement baissée. La garder 8 images (environ 270 ms) retarderait la fin du signe et laisserait une main fantôme. Le petit gain ne vaut pas ce risque pour la fluidité.

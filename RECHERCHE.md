@@ -1171,3 +1171,13 @@ En préparant un essai « ajouter les vitesses au modèle », j'ai vu que `model
   - [sanket](https://github.com/aashoday/sanket) (AGPL-3.0) : la reconnaissance continue de la langue des signes indienne. Sa licence est incompatible avec une reprise de code dans SignaVoix.
   - Le reste : des alphabets ASL et d'autres langues, avec MediaPipe et Python.
 - Rien de neuf pour la LSF ou la LSFB, et rien à reprendre.
+
+## 22/12/2026, 09 h 52 UTC : interprétation LSFB à distance en Belgique (piste, rien d'adopté)
+
+- *La session était en pause de 15 h 52 (21/12) à 09 h 52 (22/12). Les 19 recherches horaires en retard sont regroupées en une seule.*
+- **Cherché.** Un service belge d'interprétation LSFB à distance, à proposer dans la feuille « Médecin » ou « Accueil » pour la Belgique, comme la feuille Urgence propose le 112 BE.
+- **Trouvé.**
+  - Relais-Signes existe : un cours de l'UCLouvain (2025-2026) traite de l'interprétation français-LSFB pour ses utilisateurs ([UCLouvain LLSTI2481](https://uclouvain.be/en-cours-2025-llsti2481)).
+  - Aucune source récente ne donne ses horaires, ses tarifs ni son adresse officielle. Le seul texte sur la gratuité date de 2013 et concerne un autre dispositif : la visio-interprétation dans les hôpitaux ([news.belgium.be](https://news.belgium.be/fr/node/16222/pdf)).
+- **Décision.** Rien n'est ajouté : un lien aux conditions non vérifiées pourrait tromper la personne au mauvais moment. Ce serait à confirmer avec l'ami ou avec le LSFB-Lab.
+- **Vérifié aussi.** MediaPipe tasks-vision est toujours en 1.5.0 (la 1.5.1 n'existe qu'en préversion, `nightly` du 21/12).

@@ -240,7 +240,7 @@ function inHull(H, q) {
 // corpus LSFB n'ont aucune main manquante (déjà comblées) : le modèle a appris sur des mains continues.
 // Mesuré sur 1991 gestes de 14 signeurs jamais vus, avec 10 % de pertes simulées : 45,8 → 52,1 % (top-1),
 // 73,6 → 78,3 % (top-5) ; sans perte, aucun changement. Causal : aucun retard ajouté.
-export const HOLD_FRAMES = 3, HOLD_MS = 150;
+export const HOLD_FRAMES = 3, HOLD_MS = 250; // 3 images même à 15 images/s (téléphone lent), comme la remise à zéro du lissage
 export function holdHands(slots, st, t) {
   return slots.map((L, s) => {
     if (L) { st.last[s] = L; st.miss[s] = 0; st.t[s] = t; return L; }

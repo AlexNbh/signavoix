@@ -1238,3 +1238,9 @@ En préparant un essai « ajouter les vitesses au modèle », j'ai vu que `model
   - Sur téléphone, la caméra tourne à environ 30 images par seconde : la limite de 150 ms couvre bien 3 images.
   - À 15 images par seconde, elle n'en couvrirait que 2. Une limite en nombre d'images seulement serait plus juste, mais il n'y a rien à changer tant que l'appli tourne à 30 images par seconde.
 - **Rien d'autre à changer.**
+
+## 22/12/2026, 15 h 52 UTC : maintien de la main sur les téléphones lents (ajusté)
+
+- **Suite de 14 h 52.** À 15 images par seconde (téléphone ancien, mode économie d'énergie de l'appli), la limite de 150 ms ne comblait que 2 des 3 images perdues.
+- **Ajusté.** La limite passe à 250 ms, la même valeur que la remise à zéro du lissage des mains. Rien ne change à 30 images par seconde : 3 images y font 100 ms.
+- **Mesure** (`tests/maintien-main.test.mjs`) : à 15 images par seconde, 2 images comblées sur 3 avant, 3 sur 3 après. Les 44 tests passent.

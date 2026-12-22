@@ -1289,3 +1289,7 @@ En préparant un essai « ajouter les vitesses au modèle », j'ai vu que `model
 - **Décision : on garde 3 images.**
   - Passer de 3 à 8 images ne gagne que 0,6 point (12 gestes sur 1 990), dans une simulation qui suppose que **tous** les longs trous sont des pertes du détecteur.
   - En vrai, une partie des trous de 4 images ou plus correspond à une main réellement baissée. La garder 8 images (environ 270 ms) retarderait la fin du signe et laisserait une main fantôme. Le petit gain ne vaut pas ce risque pour la fluidité.
+
+## 22/12/2026, 21 h 52 UTC : veille rapide (rien de neuf)
+
+- MediaPipe tasks-vision est toujours en 1.5.0 (pas de nouvelle préversion depuis le 22/12). Aucun dépôt LSF ou LSFB mis à jour depuis le 21/12.

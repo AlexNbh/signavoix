@@ -1225,3 +1225,16 @@ En préparant un essai « ajouter les vitesses au modèle », j'ai vu que `model
 - **Choix : garder la dernière position vue** (au plus 3 images et 150 ms) plutôt qu'interpoler. Le résultat est presque le même (52,1 % contre 52,4 % à 10 %), mais c'est **causal** : aucun retard ajouté, ce qui compte pour la fluidité.
 - **Adopté.** `holdHands` dans `features.js`, appelé dans la boucle caméra de `app.js`. Test unitaire : `tests/maintien-main.test.mjs`.
 - **À faire plus tard.** Le prochain entraînement pourra appliquer ce même maintien aux pertes simulées, pour que l'entraînement et l'appli restent identiques.
+
+## 22/12/2026, 14 h 52 UTC : à quelle fréquence la main est-elle vraiment perdue ? (vérification de 12 h 52)
+
+- *13 h 52 et 14 h 52 sont regroupées : la session était occupée.*
+- **Question.** Les taux de pertes simulés à 12 h 52 (5 à 15 %) sont-ils réalistes ?
+- **Mesure.** J'ai repris les points MediaPipe que nous avions extraits nous-mêmes de 1 139 vraies vidéos de LSF française (dictionnaire Éducation nationale, 15 images par seconde, 384×288, sans nettoyage après coup) :
+  - 7,1 % des images où une main est présente tombent dans un trou court, de 1 à 3 images ;
+  - il y a 2 815 trous d'une image, 689 de deux et 453 de trois ;
+  - 978 vidéos sur 1 139 (86 %) en ont au moins un.
+- **Conclusion.** Le cas réel se situe entre les simulations à 5 % et à 10 %. Le gain attendu en direct est donc d'environ **+3 à +6 points** de bonnes réponses du premier coup.
+  - Sur téléphone, la caméra tourne à environ 30 images par seconde : la limite de 150 ms couvre bien 3 images.
+  - À 15 images par seconde, elle n'en couvrirait que 2. Une limite en nombre d'images seulement serait plus juste, mais il n'y a rien à changer tant que l'appli tourne à 30 images par seconde.
+- **Rien d'autre à changer.**

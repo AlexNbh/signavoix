@@ -1192,3 +1192,18 @@ En préparant un essai « ajouter les vitesses au modèle », j'ai vu que `model
   - 27.3 corrige un problème quand on coupe `echoCancellation` du micro. SignaVoix ne touche pas à ce réglage.
   - 27.2 corrige le micro bloqué pour toujours par `NotAllowedError` après une réinitialisation du son par iOS. SignaVoix passe par la reconnaissance vocale, pas par `getUserMedia` audio. Le message « micro refusé » reste le bon repli.
 - **Rien à changer.**
+
+## 22/12/2026, 11 h 52 UTC : modèles légers sur points du corps (une piste notée, rien d'adopté)
+
+- **TransSLR** ([arXiv 2608.06407](https://arxiv.org/pdf/2608.06407), août 2026, licence non vérifiée) :
+  - un petit Transformer qui lit des séquences de points du corps de 64 images ;
+  - 80,4 % de bonnes réponses (91,1 % parmi ses 5 premières propositions) sur des signeurs absents de l'entraînement ;
+  - les chiffres ne se comparent pas aux nôtres : ce n'est ni le même vocabulaire ni les mêmes données.
+- **De Coster et al. 2023** ([arXiv 2306.17558](https://arxiv.org/abs/2306.17558)), sur la langue des signes flamande :
+  - pour reconnaître des signeurs jamais vus, trois choses aident nettement : **normaliser les points**, **reconstituer les points manquants** et **apprendre une représentation** des poses ;
+  - SignaVoix fait déjà la normalisation (repère du corps) ;
+  - il ne reconstitue pas les points manquants : quand MediaPipe perd une main pendant 1 à 3 images, elle est traitée comme absente, ce qui crée de fausses vitesses.
+- **Piste, non adoptée maintenant.** Combler les trous courts (3 images au plus) par interpolation, dans `features.js`.
+  - Mais le modèle de base a été entraîné avec ces trous (`cw2.X.f32` est déjà calculé) : changer seulement l'appli décalerait l'entrée par rapport à l'entraînement.
+  - Il faudrait refaire les données d'entraînement depuis les points bruts, réentraîner, et mesurer sur les signeurs de test LSFB.
+  - C'est une tâche de plusieurs heures, pas un petit changement sans risque. Elle est notée pour un prochain entraînement.

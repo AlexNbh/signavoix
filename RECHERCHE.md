@@ -1293,3 +1293,9 @@ En préparant un essai « ajouter les vitesses au modèle », j'ai vu que `model
 ## 22/12/2026, 21 h 52 UTC : veille rapide (rien de neuf)
 
 - MediaPipe tasks-vision est toujours en 1.5.0 (pas de nouvelle préversion depuis le 22/12). Aucun dépôt LSF ou LSFB mis à jour depuis le 21/12.
+
+## 22/12/2026, 22 h 52 UTC : maintien de la main aussi dans la préparation des données d'entraînement
+
+- **Ce qui a été fait.** C'était le point « à faire plus tard » de 12 h 52. `tools/common.mjs`, la fonction `features()` que partagent les convertisseurs LSFB, CONT et clips, applique maintenant `holdHands` comme l'appli. Les pertes simulées à l'entraînement (3 % des images) seront donc comblées de la même façon qu'en direct.
+- **Effet aujourd'hui : aucun.** Le modèle en ligne ne change pas. Ce changement ne jouera qu'au prochain entraînement, et il faudra alors le mesurer sur les signeurs de test.
+- **Vérifié.** Un geste synthétique avec une main perdue une image sur quatre donne bien une entrée de 5 488 valeurs.

@@ -1,7 +1,7 @@
 // Code partagé par les convertisseurs : augmentations et calcul des entrées du modèle
 // (exactement le même code que l'application, via features.js).
 import fs from 'node:fs';
-import { bodyFrame, assignHands, frameFeatures, isResting, modelInput, dropIdleHand } from '../features.js';
+import { bodyFrame, assignHands, frameFeatures, isResting, modelInput, dropIdleHand, holdHands, newHold } from '../features.js';
 
 // Augmentations réalistes : autre cadrage, autre taille, léger tangage, vitesse différente.
 export function augment(clip, rnd) {
@@ -16,9 +16,10 @@ export function augment(clip, rnd) {
   return { aspect: a, dropCalm: rnd() < 0.5, frames: frames.map(f => ({ pose: f.pose?.map(tf), hands: f.hands.filter(() => rnd() > 0.03).map(h => h.map(tf)) })) };
 }
 export function features(clip) {
-  const seq = [];
+  const seq = [], hh = newHold(); let t = 0;
   for (const f of clip.frames) {
-    const slots = assignHands(f.pose, f.hands, f.labels, clip.aspect);
+    // même maintien de la main perdue que l'app (1 à 3 images), pour que l'entraînement voie la même chose
+    const slots = holdHands(assignHands(f.pose, f.hands, f.labels, clip.aspect), hh, t += 33);
     const body = bodyFrame(f.pose, slots.filter(Boolean), clip.aspect);
     if (!slots.some(L => L && !isResting(L, body))) continue; // images sans main active : ignorées, comme dans l'app
     seq.push(frameFeatures(slots, body, clip.aspect));

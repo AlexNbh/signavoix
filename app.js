@@ -1,7 +1,7 @@
 // SignaVoix — reconnaissance de signes sur l'appareil + voix du téléphone.
 // Compatible iOS Safari 16.4+ et Android Chrome. Aucune donnée ne quitte le téléphone.
 import { FilesetResolver, HandLandmarker, PoseLandmarker, FaceLandmarker } from './vendor/vision_bundle.mjs';
-import { DIM, FULL, N, FACE_ANCHORS, bodyFrame, assignHands, frameFeatures, faceExtra, isResting, motionOf, resample } from './features.js';
+import { DIM, FULL, N, FACE_ANCHORS, bodyFrame, assignHands, frameFeatures, faceExtra, isResting, motionOf, resample, holdHands, newHold } from './features.js';
 import { loadBaseModel } from './model.js';
 import { loadSpeller } from './spell.js';
 import { rawFrame, resampleRaw, encodeRaw, sampleFromRaw } from './raw.js';
@@ -414,7 +414,7 @@ const filters = [[], []], poseF = [];
 for (const F of filters) for (let i = 0; i < 63; i++) F.push(new OneEuro());
 for (let i = 0; i < 33 * 2; i++) poseF.push(new OneEuro(1, 0.05));
 const faceF = []; for (let i = 0; i < FACE_ANCHORS.length * 2; i++) faceF.push(new OneEuro(1.2, 0.05));
-const lastSeen = [0, 0];
+const lastSeen = [0, 0]; const handHold = newHold();
 
 /* ---------------- Comparaison de gestes : DTW sur séquences rééchantillonnées ---------------- */
 // Poids par caractéristique, appris sur les signes de la personne : ce qui DISTINGUE ses signes
@@ -850,12 +850,13 @@ function process(res, t, src) {
   const raw = res.landmarks || [];
   if (raw.length) handT = t;
   const labels = raw.map((_, i) => (res.handedness || res.handednesses)?.[i]?.[0]?.categoryName);
-  const slots = assignHands(pose, raw, labels, aspect).map((L, s) => {
+  let slots = assignHands(pose, raw, labels, aspect).map((L, s) => {
     if (!L) return null;
     if (t - lastSeen[s] > 250) filters[s].forEach(f => f.x = null); // réinitialise le lissage après une absence
     lastSeen[s] = t; const F = filters[s];
     return L.map((p, k) => ({ x: F[k * 3].f(p.x, t), y: F[k * 3 + 1].f(p.y, t), z: F[k * 3 + 2].f(p.z, t) }));
   });
+  slots = holdHands(slots, handHold, t); // main perdue 1 à 3 images : dernière position gardée
   draw(slots, pose); prevSlots = slots;
   frameHint(tooDark(src, t) ? DARK_MSG : framing(pose, slots, aspect), t);
   const body = bodyFrame(pose, slots.filter(Boolean), aspect);

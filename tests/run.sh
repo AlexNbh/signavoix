@@ -6,4 +6,4 @@ python3 -m http.server 8765 >/dev/null 2>&1 & SRV=$!
 trap 'kill $SRV' EXIT
 sleep 1
 cd tests || exit 1
-for t in alphabet.test.mjs mots.test.mjs *.test.js; do echo "=== $t"; node "$t" || echo "ÉCHEC : $t"; done
+for t in alphabet.test.mjs mots.test.mjs maintien-main.test.mjs *.test.js; do echo "=== $t"; node "$t" || echo "ÉCHEC : $t"; done

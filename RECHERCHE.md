@@ -1207,3 +1207,21 @@ En préparant un essai « ajouter les vitesses au modèle », j'ai vu que `model
   - Mais le modèle de base a été entraîné avec ces trous (`cw2.X.f32` est déjà calculé) : changer seulement l'appli décalerait l'entrée par rapport à l'entraînement.
   - Il faudrait refaire les données d'entraînement depuis les points bruts, réentraîner, et mesurer sur les signeurs de test LSFB.
   - C'est une tâche de plusieurs heures, pas un petit changement sans risque. Elle est notée pour un prochain entraînement.
+
+## 22/12/2026, 12 h 52 UTC : main perdue quelques images (adopté, mesuré)
+
+- **Suite de la piste de 11 h 52** ([De Coster et al. 2023](https://arxiv.org/abs/2306.17558) : reconstituer les points manquants).
+- **Constat.** Les poses LSFB-ISOL n'ont **aucune** main manquante : 0 image sur 5 620, sur un échantillon de 134 clips. Le jeu de données est déjà comblé. Le modèle de base a donc appris sur des mains continues (à part 3 % de pertes aléatoires ajoutées à l'entraînement). En direct, MediaPipe perd parfois une main 1 à 3 images (flou, main de profil) : l'entrée devient différente de ce que le modèle a appris.
+- **Essai** (`tools/bench/main_perdue_eval.mjs`, 1 991 gestes de **14 signeurs jamais vus**, même modèle, sans réentraîner). On simule des pertes en rafales de 1 à 3 images :
+
+| pertes simulées | top-1 sans → avec maintien | top-5 sans → avec |
+|---|---|---|
+| 0 % | 52,8 → 52,8 % (inchangé) | 79,4 → 79,4 % |
+| 5 % | 49,8 → 53,0 % | 76,9 → 79,3 % |
+| 10 % | 45,8 → 52,1 % | 73,6 → 78,3 % |
+| 15 % (interpolation, non causale) | 44,2 → 52,0 % | 71,4 → 79,2 % |
+
+  Les gains sont tous très sûrs (p < 0,0001, test des signes), par exemple +178 gestes gagnés contre −53 perdus à 10 %.
+- **Choix : garder la dernière position vue** (au plus 3 images et 150 ms) plutôt qu'interpoler. Le résultat est presque le même (52,1 % contre 52,4 % à 10 %), mais c'est **causal** : aucun retard ajouté, ce qui compte pour la fluidité.
+- **Adopté.** `holdHands` dans `features.js`, appelé dans la boucle caméra de `app.js`. Test unitaire : `tests/maintien-main.test.mjs`.
+- **À faire plus tard.** Le prochain entraînement pourra appliquer ce même maintien aux pertes simulées, pour que l'entraînement et l'appli restent identiques.

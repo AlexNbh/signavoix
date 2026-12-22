@@ -1263,3 +1263,12 @@ En préparant un essai « ajouter les vitesses au modèle », j'ai vu que `model
   - [yasso-isma/ishara](https://github.com/yasso-isma/ishara) : une page web qui « traduit la langue des signes », sans langue précisée ;
   - [imo-ne/SignWrod-](https://github.com/imo-ne/SignWrod-) : des signes d'urgence en ASL (MediaPipe + GRU, évaluation par signeur).
 - Ni LSF ni LSFB, rien à reprendre.
+
+## 22/12/2026, 19 h 52 UTC : applis concurrentes annoncées (Gboard, IRIS)
+
+- *18 h 52 et 19 h 52 sont regroupées : la session était inactive.*
+- **Gboard « Sign-to-Text » (Google)** ([Root-Nation](https://root-nation.com/fr/news-fr/it-news-fr/fr-gboard-sign-to-text/)) : une saisie par signes repérée dans une version bêta du clavier, avec la reconnaissance **dans le cloud**. L'ASL viendrait probablement en premier, et rien n'est annoncé pour la LSF.
+  - SignaVoix garde ses différences : tout reste sur le téléphone, il marche sans réseau, il est fait pour la LSF et la LSFB, et il apprend les signes de la personne.
+- **IRIS** (Sopra Steria et Université Paris-Saclay, [présentation](https://www.universite-paris-saclay.fr/sites/default/files/2025-03/IRIS-SOPRA.pdf)) : un agent conversationnel qui **signe** (avatar). C'est l'autre sens, de l'entendant vers le sourd : il ne fait pas concurrence à la reconnaissance.
+- Pas d'appli grand public de reconnaissance de la LSF annoncée. Rien à changer.
+- **Point à suivre.** Si Gboard sort avec la LSF, SignaVoix pourra se présenter comme l'option **sans cloud**. Le README le dit déjà (« rien ne quitte le téléphone »).

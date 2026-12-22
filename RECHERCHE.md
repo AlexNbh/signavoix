@@ -1299,3 +1299,7 @@ En préparant un essai « ajouter les vitesses au modèle », j'ai vu que `model
 - **Ce qui a été fait.** C'était le point « à faire plus tard » de 12 h 52. `tools/common.mjs`, la fonction `features()` que partagent les convertisseurs LSFB, CONT et clips, applique maintenant `holdHands` comme l'appli. Les pertes simulées à l'entraînement (3 % des images) seront donc comblées de la même façon qu'en direct.
 - **Effet aujourd'hui : aucun.** Le modèle en ligne ne change pas. Ce changement ne jouera qu'au prochain entraînement, et il faudra alors le mesurer sur les signeurs de test.
 - **Vérifié.** Un geste synthétique avec une main perdue une image sur quatre donne bien une entrée de 5 488 valeurs.
+
+## 22/12/2026, 23 h 52 UTC : vérification du site en ligne (rien de neuf)
+
+- Pas de nouvelle source à noter. J'ai revérifié sur le site en ligne les ajouts récents : secours selon le pays, « Ma position », « Montrer en grand » et la CSP. Tous passent.

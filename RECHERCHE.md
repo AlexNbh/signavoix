@@ -1244,3 +1244,14 @@ En préparant un essai « ajouter les vitesses au modèle », j'ai vu que `model
 - **Suite de 14 h 52.** À 15 images par seconde (téléphone ancien, mode économie d'énergie de l'appli), la limite de 150 ms ne comblait que 2 des 3 images perdues.
 - **Ajusté.** La limite passe à 250 ms, la même valeur que la remise à zéro du lissage des mains. Rien ne change à 30 images par seconde : 3 images y font 100 ms.
 - **Mesure** (`tests/maintien-main.test.mjs`) : à 15 images par seconde, 2 images comblées sur 3 avant, 3 sur 3 après. Les 44 tests passent.
+
+## 22/12/2026, 16 h 52 UTC : le maintien de la main sur les signes appris (dictionnaire LSF française)
+
+- **Question.** Le maintien de la main (12 h 52) aide aussi le modèle de base. Aide-t-il aussi la comparaison de gestes (DTW, empreinte) qui sert aux signes appris par l'utilisateur ?
+- **Essai.** Dictionnaire LSF française (LSF_data, MIT), un mot signé par une personne comparé aux vidéos d'autres personnes. `tools/fr_dict.mjs` refait maintenant la même chaîne que l'appli, maintien compris. `SANS_MAINTIEN=1` donne l'ancienne version.
+  - Avec maintien, 1 136 vidéos sont utilisables au lieu de 1 129 : 7 vidéos n'avaient plus « aucune main levée » à cause des pertes.
+  - DTW mains et corps : top-1 3/88 sans maintien, 3/92 avec (top-5 : 10 et 11).
+  - Empreinte du réseau : top-1 3/88 sans, 8/92 avec (top-5 : 12 et 15).
+  - Il n'y a que 88 à 92 requêtes, et la tâche est très difficile : personne différente, un seul exemple par mot. Les écarts sont **trop petits pour conclure**.
+- **Pour les signes appris par l'utilisateur**, c'est la même personne qui enregistre et qui signe, et le maintien s'applique dans les deux cas. Il n'y a donc pas de décalage nouveau. Rien à changer dans l'appli.
+- **Changé.** Seulement l'outil `tools/fr_dict.mjs`, aligné sur l'appli pour les prochains essais.

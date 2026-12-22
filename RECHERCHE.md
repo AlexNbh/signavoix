@@ -1255,3 +1255,11 @@ En préparant un essai « ajouter les vitesses au modèle », j'ai vu que `model
   - Il n'y a que 88 à 92 requêtes, et la tâche est très difficile : personne différente, un seul exemple par mot. Les écarts sont **trop petits pour conclure**.
 - **Pour les signes appris par l'utilisateur**, c'est la même personne qui enregistre et qui signe, et le maintien s'applique dans les deux cas. Il n'y a donc pas de décalage nouveau. Rien à changer dans l'appli.
 - **Changé.** Seulement l'outil `tools/fr_dict.mjs`, aligné sur l'appli pour les prochains essais.
+
+## 22/12/2026, 17 h 52 UTC : veille rapide (rien de neuf)
+
+- MediaPipe tasks-vision est toujours en 1.5.0 (1.5.1 seulement en préversion `nightly`, du 22/12). lsfb-dataset est toujours en 2.0.1.
+- Dépôts GitHub francophones mis à jour depuis le 20/12 :
+  - [yasso-isma/ishara](https://github.com/yasso-isma/ishara) : une page web qui « traduit la langue des signes », sans langue précisée ;
+  - [imo-ne/SignWrod-](https://github.com/imo-ne/SignWrod-) : des signes d'urgence en ASL (MediaPipe + GRU, évaluation par signeur).
+- Ni LSF ni LSFB, rien à reprendre.

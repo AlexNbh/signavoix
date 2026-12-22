@@ -1181,3 +1181,14 @@ En préparant un essai « ajouter les vitesses au modèle », j'ai vu que `model
   - Aucune source récente ne donne ses horaires, ses tarifs ni son adresse officielle. Le seul texte sur la gratuité date de 2013 et concerne un autre dispositif : la visio-interprétation dans les hôpitaux ([news.belgium.be](https://news.belgium.be/fr/node/16222/pdf)).
 - **Décision.** Rien n'est ajouté : un lien aux conditions non vérifiées pourrait tromper la personne au mauvais moment. Ce serait à confirmer avec l'ami ou avec le LSFB-Lab.
 - **Vérifié aussi.** MediaPipe tasks-vision est toujours en 1.5.0 (la 1.5.1 n'existe qu'en préversion, `nightly` du 21/12).
+
+## 22/12/2026, 10 h 52 UTC : notes de version de Safari 27.2 et 27.3 (rien à changer)
+
+- **Cherché.** Les corrections de Safari 27.2 (26/10/2026) et 27.3 (14/12/2026) qui touchent ce qu'utilise SignaVoix : la voix, la caméra et le micro, le son, l'appli installée, le service worker, VoiceOver ([27.3](https://developer.apple.com/documentation/safari-release-notes/safari-27_3-release-notes.md), [27.2](https://developer.apple.com/documentation/safari-release-notes/safari-27_2-release-notes.md)).
+- **Trouvé, et vérifié dans le code.**
+  - Aucun changement sur Web Speech, l'écran allumé (Wake Lock) ou la géolocalisation.
+  - 27.2 corrige VoiceOver, qui répétait le texte quand une zone `aria-live` est **réécrite**. SignaVoix **ajoute** déjà les nouveaux morceaux (`#heardLive`, 20/12), donc il n'était pas touché.
+  - 27.3 corrige des doubles `pointerdown` avec VoiceOver sur iOS. SignaVoix n'utilise pas `pointerdown`.
+  - 27.3 corrige un problème quand on coupe `echoCancellation` du micro. SignaVoix ne touche pas à ce réglage.
+  - 27.2 corrige le micro bloqué pour toujours par `NotAllowedError` après une réinitialisation du son par iOS. SignaVoix passe par la reconnaissance vocale, pas par `getUserMedia` audio. Le message « micro refusé » reste le bon repli.
+- **Rien à changer.**

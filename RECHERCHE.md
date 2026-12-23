@@ -1319,3 +1319,10 @@ En préparant un essai « ajouter les vitesses au modèle », j'ai vu que `model
 ## 23/12/2026, 03 h 52 UTC : rien de neuf
 
 - Aucune nouvelle version ni nouvelle source.
+
+## 23/12/2026, 04 h 52 UTC : prolonger le mouvement au lieu de garder la main immobile ? (mesuré, non adopté)
+
+- **Essai.** Pendant une perte, prolonger le dernier mouvement de la main (vitesse amortie de moitié) au lieu de la figer à sa dernière position. Même banc que 20 h 52, avec la répartition réelle des pertes à 4 %, sur 1 990 gestes de signeurs jamais vus :
+  - top-1 : 51,3 % en figeant la main, 51,6 % en prolongeant ;
+  - top-5 : 78,1 % en figeant, 78,0 % en prolongeant.
+- **Décision.** La différence est nulle à l'erreur près. On garde la version la plus simple : la dernière position figée.

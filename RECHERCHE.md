@@ -1326,3 +1326,7 @@ En préparant un essai « ajouter les vitesses au modèle », j'ai vu que `model
   - top-1 : 51,3 % en figeant la main, 51,6 % en prolongeant ;
   - top-5 : 78,1 % en figeant, 78,0 % en prolongeant.
 - **Décision.** La différence est nulle à l'erreur près. On garde la version la plus simple : la dernière position figée.
+
+## 23/12/2026, 05 h 52 UTC : rien de neuf
+
+- Aucune nouvelle version ni nouvelle source.

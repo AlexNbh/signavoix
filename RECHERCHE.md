@@ -1349,3 +1349,7 @@ En préparant un essai « ajouter les vitesses au modèle », j'ai vu que `model
 
 - J'ai voulu vérifier que le lien `112.be/fr/sms`, affiché aux téléphones belges, ouvre bien une page. Le site n'est pas joignable depuis l'environnement de travail (réseau limité). Les moteurs de recherche indexent bien la page ([112.be/en/SMS](https://112.be/en/SMS)), et la page de la police renvoie vers `112.be/fr/sms`. Le lien est donc gardé.
 - Ce serait à vérifier un jour sur un téléphone, en même temps que le reste.
+
+## 23/12/2026, 10 h 52 UTC : rien de neuf
+
+- Aucune nouvelle version ni nouvelle source.

@@ -1303,3 +1303,7 @@ En préparant un essai « ajouter les vitesses au modèle », j'ai vu que `model
 ## 22/12/2026, 23 h 52 UTC : vérification du site en ligne (rien de neuf)
 
 - Pas de nouvelle source à noter. J'ai revérifié sur le site en ligne les ajouts récents : secours selon le pays, « Ma position », « Montrer en grand » et la CSP. Tous passent.
+
+## 23/12/2026, 00 h 52 UTC : veille rapide (rien de neuf)
+
+- MediaPipe tasks-vision est toujours en 1.5.0. Rien de nouveau sur la LSF ou la LSFB depuis la veille de 21 h 52.

@@ -1307,3 +1307,7 @@ En préparant un essai « ajouter les vitesses au modèle », j'ai vu que `model
 ## 23/12/2026, 00 h 52 UTC : veille rapide (rien de neuf)
 
 - MediaPipe tasks-vision est toujours en 1.5.0. Rien de nouveau sur la LSF ou la LSFB depuis la veille de 21 h 52.
+
+## 23/12/2026, 01 h 52 UTC : rien de neuf
+
+- Nuit calme : aucune nouvelle publication, aucun nouveau jeu de données ni nouvelle version à noter. Réentraîner avec le maintien de la main appliqué aux pertes simulées (3 % des images) n'apporterait qu'un effet minime pour plusieurs heures de calcul. Ce sera fait au prochain vrai entraînement.

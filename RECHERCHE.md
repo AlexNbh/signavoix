@@ -1336,3 +1336,7 @@ En préparant un essai « ajouter les vitesses au modèle », j'ai vu que `model
 - [arXiv 2612.17634](https://papers.cool/arxiv/2612.17634) (10/12/2026, licence non vue) compare, sur MS-ASL, la reconnaissance sur l'image (ResNet-18 + LSTM) et la reconnaissance sur les points du corps. Je n'ai vu que le résumé. C'est la question que SignaVoix a déjà tranchée : les points du corps sont plus légers, tiennent sur le téléphone et se comportent mieux avec des signeurs jamais vus.
 - [arXiv 2508.09372](https://arxiv.org/html/2508.09372v1) : un Conformer « indépendant du signeur » pour la reconnaissance continue. C'est trop lourd pour un téléphone, à garder en tête pour la reconnaissance continue (tâche #3).
 - Rien à changer.
+
+## 23/12/2026, 07 h 52 UTC : rien de neuf
+
+- Aucune nouvelle version ni nouvelle source depuis 06 h 52.

@@ -1315,3 +1315,7 @@ En préparant un essai « ajouter les vitesses au modèle », j'ai vu que `model
 ## 23/12/2026, 02 h 52 UTC : rien de neuf
 
 - MediaPipe tasks-vision est toujours en 1.5.0, et aucune nouvelle source n'est parue.
+
+## 23/12/2026, 03 h 52 UTC : rien de neuf
+
+- Aucune nouvelle version ni nouvelle source.

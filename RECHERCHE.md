@@ -1408,3 +1408,21 @@ En préparant un essai « ajouter les vitesses au modèle », j'ai vu que `model
 2. La règle « stable après N confirmations » est une idée simple pour le futur mode continu (tâche de reconnaissance sans pause). Rien n'est mesurable aujourd'hui : il n'y a pas de modèle continu entraîné.
 
 Aucun changement de code.
+
+## 29/12/2026, 07 h 52 UTC : retours d'usage d'applis similaires
+
+**Cherché** : avis de personnes sourdes sur des applis qui reconnaissent la langue des signes (recherche web en français).
+
+**Trouvé** : pas d'avis ni de test indépendant pour une appli de reconnaissance de la LSF, et toujours aucune appli grand public de ce type.
+
+**Point à vérifier, en contradiction avec l'entrée du 22/12** :
+- Un article de [Presse-citron](https://www.presse-citron.net/google-lance-une-ia-qui-traduit-la-langue-des-signes-en-texte-sur-android-vous-pourrez-tout-comprendre-sans-interprete/) présente le modèle **SL2T** de Google (signes vers texte, sur Android) comme évitant d'envoyer la vidéo dans le cloud.
+- L'entrée du 22/12, qui s'appuyait sur Root-Nation, parlait d'une reconnaissance dans le cloud.
+- L'article n'a pas pu être lu depuis cet environnement : je n'en ai vu que le résumé du moteur de recherche.
+
+Si la reconnaissance se fait vraiment sur le téléphone, l'argument « sans cloud » ne distinguera plus SignaVoix. Il resterait à SignaVoix :
+- la LSF et la LSFB (Google vise d'abord l'ASL) ;
+- le fonctionnement sur iPhone ;
+- les signes personnels.
+
+Aucun changement de code.

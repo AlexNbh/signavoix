@@ -1389,3 +1389,22 @@ En préparant un essai « ajouter les vitesses au modèle », j'ai vu que `model
 ## 23/12/2026, 19 h 52 UTC : rien de neuf
 
 - Aucune nouvelle version ni nouvelle source.
+
+## 29/12/2026, 04 h 52 UTC : projets LSF récents sur GitHub
+
+**Cherché** : dépôts LSF et LSFB mis à jour récemment (recherche GitHub « LSFB » et « langue des signes », triée par date).
+
+**Trouvé** :
+- **[Astralale/lsf-recognition](https://github.com/Astralale/lsf-recognition)** (MIT, mis à jour le 23/12/2026). Il passe des points MediaPipe Holistic à un Transformer, exporté en ONNX et exécuté dans le navigateur avec ONNX Runtime Web. Le dépôt comprend :
+  - un mode continu avec CTC : le tampon grandit et une transcription n'est jugée stable qu'après 3 confirmations ;
+  - un onglet de collecte qui exporte en JSON ;
+  - 36 signes LSF tirés de 103 vidéos réelles de Wikimedia Commons, avec plusieurs signeurs et des licences libres, téléchargées par script.
+
+  L'auteur précise que les phases continues n'ont été validées que sur des données synthétiques.
+- AnaisBZR/signes-en-main : son README n'a pas pu être lu depuis cet environnement.
+
+**Intérêt réel** :
+1. Ce dépôt montre que les vidéos LSF de Wikimedia Commons (Lingua Libre, voir plus haut) se téléchargent par script et donnent plusieurs signeurs par signe. C'est la piste déjà notée pour une vraie évaluation sur des signeurs jamais vus en LSF française. Commons reste inaccessible d'ici : à faire ailleurs, en respectant CC BY-SA pour les données.
+2. La règle « stable après N confirmations » est une idée simple pour le futur mode continu (tâche de reconnaissance sans pause). Rien n'est mesurable aujourd'hui : il n'y a pas de modèle continu entraîné.
+
+Aucun changement de code.

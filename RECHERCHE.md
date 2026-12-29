@@ -1426,3 +1426,21 @@ Si la reconnaissance se fait vraiment sur le téléphone, l'argument « sans clo
 - les signes personnels.
 
 Aucun changement de code.
+
+## 29/12/2026, 08 h 52 UTC : SL2T de Google, suite de l'entrée précédente
+
+**Cherché** : où SL2T fait réellement son calcul (téléphone ou serveur), et sa disponibilité.
+
+**Trouvé** (articles de presse et page d'aide Gboard ; le billet de DeepMind n'est pas accessible d'ici) :
+- **Date et appareils** : sorti le **12/08/2026**, uniquement sur les **Pixel 11**, dans Gboard (dictée par signes) et Transcription instantanée. C'est donc déjà sorti, et non une simple bêta comme le notait l'entrée du 22/12. Sources : [aide Gboard](https://support.google.com/gboard/answer/17468449), [blog Google](https://blog.google/products-and-platforms/devices/pixel/american-sign-language-sign-to-text-pixel-11/), [Engadget](https://engadget.com/2234618/deepmind-newest-model-allows-pixel-11-devices-to-transcribe-sign-language-into-text).
+- **Langues** : **ASL vers anglais seulement**. Le modèle aurait été entraîné sur plus de 100 000 heures dans plus de 50 langues des signes, dont environ un quart d'ASL. D'autres langues pourraient donc suivre.
+- **Méthode** : environ 130 points du visage, du corps et des mains, traduits directement en texte sans gloses. C'est le même principe d'entrée que SignaVoix (des points, pas l'image).
+- **Vie privée** : la presse se contredit.
+  - Pour certains, tout se fait sur le téléphone.
+  - Pour d'autres, **seules les coordonnées des points partent vers un serveur**, qui fait la traduction, et la vidéo reste sur le téléphone.
+  - Les deux versions s'accordent à dire que la vidéo ne quitte pas l'appareil.
+
+**Intérêt réel** :
+- Pour la personne sourde, SignaVoix reste aujourd'hui la seule option pour la **LSF ou la LSFB**, sur **iPhone** ou sur un Android qui n'est pas un Pixel 11, et avec des **signes personnels**.
+- Il faut surveiller l'arrivée de la LSF dans SL2T. Si elle arrive, SignaVoix gardera l'iPhone, la LSFB, les signes personnels et le « rien ne part » au sens strict, coordonnées comprises.
+- Aucun changement de code.
